@@ -59,6 +59,13 @@ import {
   handleDiscoverRequest,
   parseIso8601Duration,
 } from '../../server/youtubeDiscovery';
+import {
+  detectIOSDevice,
+  INSTALL_DISMISS_COOLDOWN_MS,
+  isInstallPromptInCooldown,
+  loadPWAPreferences,
+  saveInstallDismissedAt,
+} from '../lib/pwa';
 import { parseYouTubeUrl } from '../lib/youtube';
 import type { RawCatalogueExport, StoredArtworkAsset } from '../types/catalogue';
 
@@ -716,6 +723,41 @@ describe('Deenflix Discovery: Server filtering, classification, config & externa
     const loaded = loadPersonalStore(memStorage);
     expect(loaded.externalWatchlist.length).toBe(1);
     expect(loaded.history[0].externalSnapshot?.title).toBe('Bilal Documentary');
+  });
+});
+
+describe('PWA: Install cooldown persistence & iOS/iPadOS detection', () => {
+  it('persists install banner dismissal cooldown and expires cleanly after 7 days', () => {
+    const mem = new Map<string, string>();
+    const memStorage = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        mem.set(k, v);
+      },
+      removeItem: (k: string) => mem.delete(k),
+      clear: () => mem.clear(),
+      key: () => null,
+      length: mem.size,
+    } as Storage;
+
+    const now = 1_700_000_000_000;
+    expect(isInstallPromptInCooldown(loadPWAPreferences(memStorage), now)).toBe(false);
+
+    saveInstallDismissedAt(now, memStorage);
+    const saved = loadPWAPreferences(memStorage);
+    expect(isInstallPromptInCooldown(saved, now + 1000)).toBe(true);
+    expect(isInstallPromptInCooldown(saved, now + INSTALL_DISMISS_COOLDOWN_MS + 1000)).toBe(false);
+  });
+
+  it('detects iPhone, iPad, and desktop-UA iPadOS Safari accurately', () => {
+    expect(detectIOSDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X)')).toBe(true);
+    expect(detectIOSDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'MacIntel', 5)).toBe(
+      true
+    );
+    expect(detectIOSDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'MacIntel', 0)).toBe(
+      false
+    );
+    expect(detectIOSDevice('Mozilla/5.0 (Linux; Android 14; Pixel 8)')).toBe(false);
   });
 });
 

@@ -25,6 +25,12 @@
     color: var(--text);
     min-height: 100dvh;
     overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
   }
 
   :focus-visible {
@@ -51,18 +57,30 @@
   display: none;
 }
 
-/* Mobile safe-area spacing */
+/* Mobile & standalone PWA safe-area spacing */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
 .pb-safe {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
 }
 
 .mb-mobile-nav {
-  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 768px) {
   .mb-mobile-nav {
     padding-bottom: 0;
+  }
+}
+
+/* Native app feel when launched in installed standalone PWA mode */
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior-y: none;
   }
 }
 

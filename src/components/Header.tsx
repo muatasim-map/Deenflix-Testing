@@ -15,6 +15,7 @@ import { isTitlePlayableInApp } from '../lib/catalogueAdapter';
 import { getTitleDurationLabel, searchAndFilterTitles } from '../lib/search';
 import { ArtworkImage } from './ArtworkImage';
 import { BrandLogo } from './BrandLogo';
+import { PWAInstallButton } from './PWAInstallButton';
 
 const PRIMARY_NAV = [
   { label: 'Home', to: '/' },
@@ -170,7 +171,7 @@ export function Header() {
       </a>
 
       <header
-        className={`sticky top-0 z-40 transition-colors duration-300 border-b ${
+        className={`sticky top-0 z-40 pt-safe transition-colors duration-300 border-b ${
           scrolled
             ? 'bg-[#080808]/95 backdrop-blur-xl border-white/[0.08]'
             : 'bg-gradient-to-b from-[#080808]/90 via-[#080808]/55 to-transparent border-transparent'
@@ -452,6 +453,8 @@ export function Header() {
                 </span>
               )}
             </NavLink>
+
+            <PWAInstallButton variant="header" />
 
             {studioEnabled && (
               <Link

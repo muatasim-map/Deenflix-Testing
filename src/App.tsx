@@ -6,6 +6,7 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { PWAPrompts } from './components/PWAPrompts';
 import { TitlePreviewModal } from './components/TitlePreviewModal';
 import { CatalogueProvider } from './context/CatalogueContext';
+import { PWAProvider } from './context/PWAContext';
 import { TitlePreviewProvider } from './context/TitlePreviewContext';
 import { ExplorePage } from './pages/ExplorePage';
 import { ExternalWatchPage } from './pages/ExternalWatchPage';
@@ -76,8 +77,9 @@ class ErrorBoundary extends React.Component<
 export default function App() {
   return (
     <ErrorBoundary>
-      <CatalogueProvider>
-        <TitlePreviewProvider>
+      <PWAProvider>
+        <CatalogueProvider>
+          <TitlePreviewProvider>
           <BrowserRouter>
             <Routes>
               <Route element={<PublicLayout />}>
@@ -111,6 +113,7 @@ export default function App() {
           </BrowserRouter>
         </TitlePreviewProvider>
       </CatalogueProvider>
+      </PWAProvider>
     </ErrorBoundary>
   );
 }

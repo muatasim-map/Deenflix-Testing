@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useCatalogue } from '../context/CatalogueContext';
 import { BrandLogo } from './BrandLogo';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export function Footer() {
   const { studioEnabled } = useCatalogue();
@@ -28,6 +29,7 @@ export function Footer() {
                 Local Studio
               </Link>
             )}
+            <PWAInstallButton variant="footer" />
           </nav>
         </div>
 

@@ -31,9 +31,12 @@ export default defineConfig(() => {
           short_name: 'Deenflix',
           description:
             'Meaningful Islamic entertainment, documentaries, seerah, history, and educational streaming.',
+          lang: 'en',
+          categories: ['education', 'entertainment'],
           theme_color: '#080808',
           background_color: '#080808',
           display: 'standalone',
+          display_override: ['window-controls-overlay', 'standalone'],
           orientation: 'any',
           scope: '/',
           start_url: '/',
@@ -57,6 +60,29 @@ export default defineConfig(() => {
               purpose: 'maskable',
             },
           ],
+          shortcuts: [
+            {
+              name: 'Search Catalogue',
+              short_name: 'Search',
+              description: 'Search curated titles and discover filtered YouTube videos',
+              url: '/search',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Explore Categories',
+              short_name: 'Explore',
+              description: 'Browse series, films, documentaries, and collections',
+              url: '/explore',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'My List',
+              short_name: 'My List',
+              description: 'Open your saved watchlist and Continue Watching history',
+              url: '/my-list',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+          ],
         },
         workbox: {
           cleanupOutdatedCaches: true,
@@ -65,6 +91,11 @@ export default defineConfig(() => {
           navigateFallback: '/index.html',
           navigateFallbackDenylist: studioEnabled ? [/^\/api\//] : [/^\/api\//, /^\/studio/],
           runtimeCaching: [
+            {
+              // Never serve stale service worker cache for dynamic server API routes
+              urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/api/'),
+              handler: 'NetworkOnly',
+            },
             {
               // Cache local public catalogue & homepage JSON only (stale-while-revalidate)
               urlPattern: ({ url, sameOrigin }) =>
@@ -91,7 +122,41 @@ export default defineConfig(() => {
                 },
               },
             },
+            {
+              // Cache Google Fonts stylesheets for offline typography fidelity
+              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'deenflix-google-fonts-css-v1',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              // Cache Google Fonts binaries (woff2) long-term
+              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'deenflix-google-fonts-files-v1',
+                expiration: {
+                  maxEntries: 30,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
           ],
+        },
+        devOptions: {
+          enabled: true,
+          type: 'module',
         },
       }),
       // Copies src/assets into dist/ and strips internal AI Studio workspace docs/screenshots from production builds.
