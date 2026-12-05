@@ -1,0 +1,6 @@
+{
+  "name": "Deenflix",
+  "description": "Meaningful Islamic entertainment, documentaries, seerah, history, and educational streaming curated for calm, purposeful viewing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Deenflix">
+  <rect width="64" height="64" rx="14" fill="#080808" />
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#262626" stroke-width="2" />
+  <path
+    d="M19 15h14.5c9.8 0 16.5 6.8 16.5 17s-6.7 17-16.5 17H19V15zm8.2 7.2v19.6h6c5.4 0 8.6-3.7 8.6-9.8s-3.2-9.8-8.6-9.8h-6z"
+    fill="#E50914"
+  />
+  <path d="M27.2 26.8l9.2 5.2-9.2 5.2V26.8z" fill="#F5F5F7" />
+</svg>

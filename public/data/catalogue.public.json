@@ -1,0 +1,327 @@
+{
+  "schemaVersion": 2,
+  "normalizedAt": "2026-12-05T04:30:11.242Z",
+  "publicationNote": "Public Deenflix catalogue export containing only explicitly approved titles and verified playable videos.",
+  "isPublicExport": true,
+  "counts": {
+    "titles": 0,
+    "sources": 0,
+    "genreMappings": 0,
+    "collectionMappings": 0,
+    "taxonomy": 44
+  },
+  "titles": [],
+  "sources": [],
+  "taxonomy": [
+    {
+      "id": "CAT-01",
+      "type": "Browse category",
+      "label": "Series",
+      "displayOrder": 1,
+      "slug": "series"
+    },
+    {
+      "id": "GEN-01",
+      "type": "Genre",
+      "label": "Seerah",
+      "displayOrder": 1,
+      "slug": "seerah"
+    },
+    {
+      "id": "COL-01",
+      "type": "Collection",
+      "label": "Ramadan Essentials",
+      "displayOrder": 1,
+      "slug": "ramadan-essentials"
+    },
+    {
+      "id": "CAT-02",
+      "type": "Browse category",
+      "label": "Movies & Short Films",
+      "displayOrder": 2,
+      "slug": "movies-short-films"
+    },
+    {
+      "id": "GEN-02",
+      "type": "Genre",
+      "label": "Stories of the Prophets",
+      "displayOrder": 2,
+      "slug": "stories-of-the-prophets"
+    },
+    {
+      "id": "COL-02",
+      "type": "Collection",
+      "label": "Historical Epics",
+      "displayOrder": 2,
+      "slug": "historical-epics"
+    },
+    {
+      "id": "CAT-03",
+      "type": "Browse category",
+      "label": "TV Shows",
+      "displayOrder": 3,
+      "slug": "tv-shows"
+    },
+    {
+      "id": "GEN-03",
+      "type": "Genre",
+      "label": "Sahabah",
+      "displayOrder": 3,
+      "slug": "sahabah"
+    },
+    {
+      "id": "COL-03",
+      "type": "Collection",
+      "label": "The Seerah Universe",
+      "displayOrder": 3,
+      "slug": "the-seerah-universe"
+    },
+    {
+      "id": "CAT-04",
+      "type": "Browse category",
+      "label": "Documentaries",
+      "displayOrder": 4,
+      "slug": "documentaries"
+    },
+    {
+      "id": "GEN-04",
+      "type": "Genre",
+      "label": "Islamic History",
+      "displayOrder": 4,
+      "slug": "islamic-history"
+    },
+    {
+      "id": "COL-04",
+      "type": "Collection",
+      "label": "Ramadan TV Classics",
+      "displayOrder": 4,
+      "slug": "ramadan-tv-classics"
+    },
+    {
+      "id": "CAT-05",
+      "type": "Browse category",
+      "label": "Anime & Animation",
+      "displayOrder": 5,
+      "slug": "anime-animation"
+    },
+    {
+      "id": "GEN-05",
+      "type": "Genre",
+      "label": "Quranic Stories",
+      "displayOrder": 5,
+      "slug": "quranic-stories"
+    },
+    {
+      "id": "COL-05",
+      "type": "Collection",
+      "label": "Cinematic Quran",
+      "displayOrder": 5,
+      "slug": "cinematic-quran"
+    },
+    {
+      "id": "CAT-06",
+      "type": "Browse category",
+      "label": "Cinematic Stories",
+      "displayOrder": 6,
+      "slug": "cinematic-stories"
+    },
+    {
+      "id": "GEN-06",
+      "type": "Genre",
+      "label": "Akhirah & the Unseen",
+      "displayOrder": 6,
+      "slug": "akhirah-the-unseen"
+    },
+    {
+      "id": "COL-06",
+      "type": "Collection",
+      "label": "Faith Meets Reason",
+      "displayOrder": 6,
+      "slug": "faith-meets-reason"
+    },
+    {
+      "id": "CAT-07",
+      "type": "Browse category",
+      "label": "Intellectual Islam",
+      "displayOrder": 7,
+      "slug": "intellectual-islam"
+    },
+    {
+      "id": "GEN-07",
+      "type": "Genre",
+      "label": "Faith & Reason",
+      "displayOrder": 7,
+      "slug": "faith-reason"
+    },
+    {
+      "id": "COL-07",
+      "type": "Collection",
+      "label": "Islamic Anime Universe",
+      "displayOrder": 7,
+      "slug": "islamic-anime-universe"
+    },
+    {
+      "id": "CAT-08",
+      "type": "Browse category",
+      "label": "Podcasts & Specials",
+      "displayOrder": 8,
+      "slug": "podcasts-specials"
+    },
+    {
+      "id": "GEN-08",
+      "type": "Genre",
+      "label": "Comparative Religion",
+      "displayOrder": 8,
+      "slug": "comparative-religion"
+    },
+    {
+      "id": "COL-08",
+      "type": "Collection",
+      "label": "Legends of Islam",
+      "displayOrder": 8,
+      "slug": "legends-of-islam"
+    },
+    {
+      "id": "GEN-09",
+      "type": "Genre",
+      "label": "Spirituality & Worship",
+      "displayOrder": 9,
+      "slug": "spirituality-worship"
+    },
+    {
+      "id": "COL-09",
+      "type": "Collection",
+      "label": "After Taraweeh — Movie Night",
+      "displayOrder": 9,
+      "slug": "after-taraweeh-movie-night"
+    },
+    {
+      "id": "GEN-10",
+      "type": "Genre",
+      "label": "Muslim Lifestyle",
+      "displayOrder": 10,
+      "slug": "muslim-lifestyle"
+    },
+    {
+      "id": "COL-10",
+      "type": "Collection",
+      "label": "Rise of Islamic Empires",
+      "displayOrder": 10,
+      "slug": "rise-of-islamic-empires"
+    },
+    {
+      "id": "GEN-11",
+      "type": "Genre",
+      "label": "Science & Civilization",
+      "displayOrder": 11,
+      "slug": "science-civilization"
+    },
+    {
+      "id": "COL-11",
+      "type": "Collection",
+      "label": "The Deedat Archives",
+      "displayOrder": 11,
+      "slug": "the-deedat-archives"
+    },
+    {
+      "id": "GEN-12",
+      "type": "Genre",
+      "label": "Travel & Culture",
+      "displayOrder": 12,
+      "slug": "travel-culture"
+    },
+    {
+      "id": "COL-12",
+      "type": "Collection",
+      "label": "Discover the Ummah",
+      "displayOrder": 12,
+      "slug": "discover-the-ummah"
+    },
+    {
+      "id": "GEN-13",
+      "type": "Genre",
+      "label": "Journeys to Islam",
+      "displayOrder": 13,
+      "slug": "journeys-to-islam"
+    },
+    {
+      "id": "COL-13",
+      "type": "Collection",
+      "label": "Finding Your Way Back",
+      "displayOrder": 13,
+      "slug": "finding-your-way-back"
+    },
+    {
+      "id": "GEN-14",
+      "type": "Genre",
+      "label": "Humanitarian Stories",
+      "displayOrder": 14,
+      "slug": "humanitarian-stories"
+    },
+    {
+      "id": "COL-14",
+      "type": "Collection",
+      "label": "Beyond the Dunya",
+      "displayOrder": 14,
+      "slug": "beyond-the-dunya"
+    },
+    {
+      "id": "GEN-15",
+      "type": "Genre",
+      "label": "Modern Muslim Life",
+      "displayOrder": 15,
+      "slug": "modern-muslim-life"
+    },
+    {
+      "id": "COL-15",
+      "type": "Collection",
+      "label": "Conversations Worth Your Time",
+      "displayOrder": 15,
+      "slug": "conversations-worth-your-time"
+    },
+    {
+      "id": "GEN-16",
+      "type": "Genre",
+      "label": "Hajj & Umrah",
+      "displayOrder": 16,
+      "slug": "hajj-umrah"
+    },
+    {
+      "id": "COL-16",
+      "type": "Collection",
+      "label": "Stories That Change You",
+      "displayOrder": 16,
+      "slug": "stories-that-change-you"
+    },
+    {
+      "id": "COL-17",
+      "type": "Collection",
+      "label": "The Golden Age",
+      "displayOrder": 17,
+      "slug": "the-golden-age"
+    },
+    {
+      "id": "COL-18",
+      "type": "Collection",
+      "label": "Escape the Dunya",
+      "displayOrder": 18,
+      "slug": "escape-the-dunya"
+    },
+    {
+      "id": "COL-19",
+      "type": "Collection",
+      "label": "Before Iftar — Short Watches",
+      "displayOrder": 19,
+      "slug": "before-iftar-short-watches"
+    },
+    {
+      "id": "COL-20",
+      "type": "Collection",
+      "label": "Hidden Gems",
+      "displayOrder": 20,
+      "slug": "hidden-gems"
+    }
+  ],
+  "genreMappings": [],
+  "collectionMappings": []
+}
