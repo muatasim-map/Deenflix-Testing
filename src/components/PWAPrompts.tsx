@@ -71,7 +71,7 @@ export function PWAPrompts() {
       {needRefresh && (
         <div
           role="alert"
-          className="fixed bottom-20 md:bottom-6 right-4 z-50 max-w-sm rounded-xl bg-[#141414] border border-[#333333] p-4 shadow-2xl"
+          className="fixed bottom-20 md:bottom-6 right-4 z-50 max-w-sm rounded-md bg-[#121215]/95 backdrop-blur-xl border border-white/15 p-4 shadow-2xl"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1">
@@ -84,7 +84,7 @@ export function PWAPrompts() {
               type="button"
               onClick={() => setNeedRefresh(false)}
               aria-label="Dismiss update notification"
-              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-md text-[#A1A1AA] hover:text-[#F5F5F7]"
+              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-[4px] text-[#A1A1AA] hover:text-[#F5F5F7]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -93,7 +93,7 @@ export function PWAPrompts() {
             <button
               type="button"
               onClick={() => updateServiceWorker(true)}
-              className="min-h-[40px] px-4 rounded-lg bg-[#F5F5F7] hover:bg-white text-[#080808] text-xs font-semibold inline-flex items-center gap-1.5"
+              className="min-h-[38px] px-4 rounded-[4px] bg-[#F5F5F7] hover:bg-white text-[#080808] text-xs font-semibold inline-flex items-center gap-1.5"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Reload now
@@ -106,7 +106,7 @@ export function PWAPrompts() {
         <div
           role="region"
           aria-label="Install Deenflix app"
-          className="fixed bottom-20 md:bottom-6 right-4 z-50 max-w-sm rounded-xl bg-[#141414] border border-[#333333] p-4 shadow-2xl"
+          className="fixed bottom-20 md:bottom-6 right-4 z-50 max-w-sm rounded-md bg-[#121215]/95 backdrop-blur-xl border border-white/15 p-4 shadow-2xl"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1">
@@ -119,7 +119,7 @@ export function PWAPrompts() {
               type="button"
               onClick={() => setDismissedInstall(true)}
               aria-label="Dismiss install prompt"
-              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-md text-[#A1A1AA] hover:text-[#F5F5F7]"
+              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-[4px] text-[#A1A1AA] hover:text-[#F5F5F7]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -128,7 +128,7 @@ export function PWAPrompts() {
             <button
               type="button"
               onClick={handleInstallClick}
-              className="min-h-[40px] px-4 rounded-lg bg-[#F5F5F7] hover:bg-white text-[#080808] text-xs font-semibold inline-flex items-center gap-1.5"
+              className="min-h-[38px] px-4 rounded-[4px] bg-[#F5F5F7] hover:bg-white text-[#080808] text-xs font-semibold inline-flex items-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5" />
               Install app
@@ -136,7 +136,7 @@ export function PWAPrompts() {
             <button
               type="button"
               onClick={() => setDismissedInstall(true)}
-              className="min-h-[40px] px-3 rounded-lg bg-[#262626] hover:bg-[#333333] text-[#F5F5F7] text-xs font-medium"
+              className="min-h-[38px] px-3 rounded-[4px] bg-[#262626] hover:bg-[#333333] text-[#F5F5F7] text-xs font-medium"
             >
               Not now
             </button>

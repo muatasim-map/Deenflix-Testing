@@ -194,11 +194,11 @@ export function HomePage() {
 
   if (isLoading) {
     return (
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 py-16 space-y-8">
-        <div className="h-[52vh] rounded-xl bg-[#141414] animate-pulse" />
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="aspect-video rounded-md bg-[#141414] animate-pulse" />
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 py-12 space-y-8">
+        <div className="h-[52vh] rounded-[4px] bg-[#141414] animate-pulse" />
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="aspect-video rounded-[4px] bg-[#141414] animate-pulse" />
           ))}
         </div>
       </div>
@@ -213,7 +213,7 @@ export function HomePage() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="min-h-[44px] px-5 rounded-lg bg-[#F5F5F7] text-[#080808] text-sm font-semibold"
+          className="min-h-[44px] px-5 rounded-[4px] bg-[#F5F5F7] text-[#080808] text-sm font-semibold"
         >
           Retry
         </button>
@@ -232,7 +232,7 @@ export function HomePage() {
     eidTitles.length > 0;
 
   return (
-    <div className="pb-8">
+    <div className="pb-14">
       {heroSlides.length > 0 && (
         <Hero
           titles={heroSlides}
@@ -246,7 +246,7 @@ export function HomePage() {
         hasRamadanRows &&
         !personal.dismissedRamadanBanner && (
           <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 pt-6 relative z-20">
-            <div className="rounded-xl bg-[#141414] border border-[#2A2A2A] px-5 py-4 flex items-start justify-between gap-4">
+            <div className="rounded-md bg-[#101012] border border-white/[0.08] px-5 py-4 flex items-start justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#E50914]">
                   Seasonal Curation
@@ -262,7 +262,7 @@ export function HomePage() {
                 type="button"
                 onClick={dismissRamadanBanner}
                 aria-label="Dismiss seasonal banner"
-                className="min-h-[40px] min-w-[40px] rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-[#262626]"
+                className="min-h-[40px] min-w-[40px] rounded-[4px] flex items-center justify-center text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-white/10"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -271,7 +271,7 @@ export function HomePage() {
         )}
 
       <div
-        className={`relative z-20 space-y-1 ${
+        className={`relative z-20 space-y-2 ${
           heroSlides.length > 0 && !(activeHomepage.ramadan.enabled && hasRamadanRows && !personal.dismissedRamadanBanner)
             ? '-mt-10 sm:-mt-14'
             : 'mt-2'

@@ -62,11 +62,17 @@ npm run preview
    - `public/assets/artwork/*`
 7. Run `npm run build:public`, test with `npm run preview`, and deploy `dist/` to your static host.
 
-## Static Hosting & SPA Deep Links
+## Deploying to Vercel
 
-Deep links such as `/title/prophet-yusuf--hd-002` require SPA fallback to `/index.html`:
-- **Netlify / Cloudflare Pages**: Configured via `public/_redirects`.
-- **Vercel**: Configured via `vercel.json`.
+Deenflix is pre-configured for zero-config Vercel deployment via `vercel.json` and `.vercelignore` (no backend or API keys required):
+
+1. Push this repository to GitHub (or run `npx vercel` from the project root).
+2. Import the repository in [Vercel](https://vercel.com/new) — Vercel automatically detects **Vite**, runs `npm run build`, and serves `dist/` with SPA deep-link rewrites, PWA service worker rules, security headers, and immutable asset caching.
+3. Optional Environment Variable:
+   - Default (`VITE_ENABLE_STUDIO=true`): Serves the full Netflix-style catalogue immediately playable with `/studio` available.
+   - Strict public-only mode (`VITE_ENABLE_STUDIO=false`): Tree-shakes Studio and draft data out of the bundle and serves only approved exports in `public/data/catalogue.public.json`.
+
+Deep links such as `/title/prophet-yusuf--hd-002` are automatically routed to `/index.html` on **Vercel** (`vercel.json`) and **Netlify / Cloudflare Pages** (`public/_redirects`).
 
 ## PWA & Offline Behavior
 

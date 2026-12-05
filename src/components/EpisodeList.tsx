@@ -44,7 +44,7 @@ export function EpisodeList({
             <select
               value={activeSeason.seasonNumber}
               onChange={(e) => setSelectedSeasonNum(Number(e.target.value))}
-              className="min-h-[44px] px-3 rounded-lg bg-[#141414] border border-[#333333] text-sm text-[#F5F5F7]"
+              className="min-h-[38px] px-3 rounded-[4px] bg-[#111113] border border-white/15 text-sm text-[#F5F5F7]"
             >
               {title.seasons.map((season) => (
                 <option key={season.seasonNumber} value={season.seasonNumber}>
@@ -57,11 +57,11 @@ export function EpisodeList({
       </div>
 
       {sortedEpisodes.length === 0 ? (
-        <div className="rounded-lg bg-[#141414] border border-[#262626] p-5 text-sm text-[#A1A1AA]">
+        <div className="rounded-md bg-[#101012] border border-white/[0.08] p-5 text-sm text-[#A1A1AA]">
           No episodes are listed for this season yet.
         </div>
       ) : (
-        <ol className="divide-y divide-[#222222] border-y border-[#222222]">
+        <ol className="divide-y divide-white/[0.06] border-y border-white/[0.08]">
           {sortedEpisodes.map((ep) => {
             const playable = isEpisodePlayableInApp(title, ep, requireStrictApproval);
             const isCurrent = activeEpisodeId === ep.episodeId;
@@ -73,11 +73,13 @@ export function EpisodeList({
             return (
               <li
                 key={ep.episodeId}
-                className={`py-4 flex flex-col sm:flex-row sm:items-center gap-4 ${
-                  isCurrent ? 'bg-[#141414]/80 -mx-3 px-3 rounded-lg' : ''
+                className={`py-4 flex flex-col sm:flex-row sm:items-center gap-4 transition-colors ${
+                  isCurrent
+                    ? 'bg-white/[0.05] -mx-3 px-3 rounded-[4px]'
+                    : 'hover:bg-white/[0.025] -mx-3 px-3 rounded-[4px]'
                 }`}
               >
-                <div className="relative w-full sm:w-48 shrink-0 rounded-[6px] overflow-hidden bg-[#141414]">
+                <div className="relative w-full sm:w-48 shrink-0 rounded-[4px] overflow-hidden bg-[#141414]">
                   <ArtworkImage
                     slot="episode"
                     title={ep.title}
@@ -135,7 +137,7 @@ export function EpisodeList({
                         type="button"
                         onClick={() => onSelectEpisode(ep)}
                         aria-current={isCurrent ? 'true' : undefined}
-                        className={`min-h-[44px] px-4 rounded-lg text-sm font-semibold inline-flex items-center gap-2 transition-colors ${
+                        className={`min-h-[40px] px-4 rounded-[4px] text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap ${
                           isCurrent
                             ? 'bg-[#E50914] text-white'
                             : 'bg-[#F5F5F7] hover:bg-white text-[#080808]'
@@ -147,7 +149,7 @@ export function EpisodeList({
                     ) : (
                       <Link
                         to={watchUrl}
-                        className="min-h-[44px] px-4 rounded-lg bg-[#F5F5F7] hover:bg-white text-[#080808] text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+                        className="min-h-[40px] px-4 rounded-[4px] bg-[#F5F5F7] hover:bg-white text-[#080808] text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
                       >
                         <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                         <span>Play</span>
@@ -158,7 +160,7 @@ export function EpisodeList({
                       type="button"
                       disabled
                       aria-disabled="true"
-                      className="min-h-[44px] px-4 rounded-lg bg-[#1A1A1A] border border-[#262626] text-[#A1A1AA] text-xs font-medium inline-flex items-center gap-1.5 cursor-not-allowed"
+                      className="min-h-[40px] px-4 rounded-[4px] bg-[#141416] border border-white/[0.08] text-[#A1A1AA] text-xs font-medium inline-flex items-center gap-1.5 cursor-not-allowed whitespace-nowrap"
                     >
                       <Lock className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Unavailable</span>

@@ -233,8 +233,8 @@ export function YouTubePlayer({
     <div className="space-y-3">
       {/* Dedicated responsive 16:9 black theatre container — native YT controls remain completely unobstructed */}
       <div
-        className={`relative w-full aspect-video bg-black overflow-hidden border border-[#222222] ${
-          cinemaMode ? 'rounded-none sm:rounded-lg' : 'rounded-lg'
+        className={`relative w-full aspect-video bg-black overflow-hidden border border-white/[0.08] ${
+          cinemaMode ? 'rounded-none sm:rounded-[4px]' : 'rounded-[4px]'
         }`}
       >
         {!activated ? (
@@ -260,7 +260,7 @@ export function YouTubePlayer({
                 type="button"
                 onClick={() => setActivated(true)}
                 aria-label={`Play ${title} on official YouTube player`}
-                className="min-h-[56px] px-7 rounded-lg bg-[#F5F5F7] hover:bg-white text-[#080808] font-bold text-base inline-flex items-center gap-2.5 shadow-2xl transition-transform hover:scale-[1.03]"
+                className="min-h-[54px] px-7 rounded-[4px] bg-[#F5F5F7] hover:bg-white text-[#080808] font-bold text-base inline-flex items-center gap-2.5 shadow-2xl transition-transform hover:scale-[1.03]"
               >
                 <Play className="w-5 h-5 fill-current" aria-hidden="true" />
                 <span>
@@ -295,7 +295,7 @@ export function YouTubePlayer({
                   setErrorState(null);
                   setAttemptKey((k) => k + 1);
                 }}
-                className="min-h-[44px] px-4 rounded-lg bg-[#F5F5F7] hover:bg-white text-[#080808] text-sm font-semibold inline-flex items-center gap-2"
+                className="min-h-[44px] px-4 rounded-[4px] bg-[#F5F5F7] hover:bg-white text-[#080808] text-sm font-semibold inline-flex items-center gap-2"
               >
                 <RefreshCw className="w-4 h-4" aria-hidden="true" />
                 Retry
@@ -305,7 +305,7 @@ export function YouTubePlayer({
                   href={officialWatchUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] px-4 rounded-lg bg-[#262626] hover:bg-[#333333] text-[#F5F5F7] text-sm font-semibold inline-flex items-center gap-2"
+                  className="min-h-[44px] px-4 rounded-[4px] bg-[#262626] hover:bg-[#333333] text-[#F5F5F7] text-sm font-semibold inline-flex items-center gap-2"
                 >
                   <span>Watch on YouTube</span>
                   <ExternalLink className="w-4 h-4" aria-hidden="true" />
@@ -346,7 +346,7 @@ export function YouTubePlayer({
           type="button"
           onClick={onToggleCinemaMode}
           aria-pressed={cinemaMode}
-          className="min-h-[40px] px-3.5 rounded-lg bg-[#141414] hover:bg-[#262626] border border-[#333333] text-xs font-semibold text-[#F5F5F7] inline-flex items-center gap-1.5"
+          className="min-h-[38px] px-3.5 rounded-[4px] bg-[#111113] hover:bg-[#1E1E22] border border-white/15 text-xs font-medium text-[#F5F5F7] inline-flex items-center gap-1.5 whitespace-nowrap"
         >
           {cinemaMode ? (
             <>

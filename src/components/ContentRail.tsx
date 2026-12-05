@@ -47,9 +47,9 @@ export function ContentRail({
     <section
       id={id}
       aria-labelledby={id ? `${id}-heading` : undefined}
-      className="py-3.5 sm:py-4"
+      className="relative z-10 hover:z-30 focus-within:z-30 py-3.5 sm:py-4"
     >
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 mb-2">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 mb-1">
         <div className="flex items-baseline gap-2.5 flex-wrap">
           {exploreHref ? (
             <Link
@@ -83,20 +83,20 @@ export function ContentRail({
         )}
       </div>
 
-      {/* Netflix-style horizontal rail with hover-revealed full-height edge scroll arrows */}
+      {/* Netflix-style horizontal rail with hover clearance for attached preview drawers */}
       <div className="group/rail relative max-w-[1600px] mx-auto">
         <button
           type="button"
           onClick={() => scrollByPage('prev')}
           aria-label={`Scroll ${heading} left`}
-          className="hidden md:flex absolute left-0 top-2 bottom-9 z-30 w-12 items-center justify-center bg-gradient-to-r from-[#080808]/95 via-[#080808]/70 to-transparent text-[#F5F5F7] opacity-0 group-hover/rail:opacity-100 focus-visible:opacity-100 hover:bg-[#080808]/80 transition-opacity duration-200"
+          className="hidden md:flex absolute left-0 top-4 bottom-[140px] z-40 w-12 items-center justify-center bg-gradient-to-r from-[#080808]/95 via-[#080808]/70 to-transparent text-[#F5F5F7] opacity-0 group-hover/rail:opacity-100 focus-visible:opacity-100 hover:bg-[#080808]/80 transition-opacity duration-200"
         >
           <ChevronLeft className="w-7 h-7 drop-shadow" aria-hidden="true" />
         </button>
 
         <div
           ref={scrollerRef}
-          className="rail-scroll flex gap-2.5 sm:gap-3 overflow-x-auto px-4 sm:px-6 lg:px-12 py-2 scroll-smooth snap-x snap-mandatory"
+          className="rail-scroll flex gap-2.5 sm:gap-3 overflow-x-auto px-4 sm:px-6 lg:px-12 pt-4 pb-28 -mb-24 scroll-smooth snap-x snap-mandatory"
         >
           {titles.map((title) => (
             <div key={title.contentId} className={`shrink-0 snap-start ${cardWidthClass}`}>
@@ -113,7 +113,7 @@ export function ContentRail({
           type="button"
           onClick={() => scrollByPage('next')}
           aria-label={`Scroll ${heading} right`}
-          className="hidden md:flex absolute right-0 top-2 bottom-9 z-30 w-12 items-center justify-center bg-gradient-to-l from-[#080808]/95 via-[#080808]/70 to-transparent text-[#F5F5F7] opacity-0 group-hover/rail:opacity-100 focus-visible:opacity-100 hover:bg-[#080808]/80 transition-opacity duration-200"
+          className="hidden md:flex absolute right-0 top-4 bottom-[140px] z-40 w-12 items-center justify-center bg-gradient-to-l from-[#080808]/95 via-[#080808]/70 to-transparent text-[#F5F5F7] opacity-0 group-hover/rail:opacity-100 focus-visible:opacity-100 hover:bg-[#080808]/80 transition-opacity duration-200"
         >
           <ChevronRight className="w-7 h-7 drop-shadow" aria-hidden="true" />
         </button>

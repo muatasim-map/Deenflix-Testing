@@ -26,6 +26,7 @@ export default defineConfig(() => {
           'robots.txt',
         ],
         manifest: {
+          id: '/',
           name: 'Deenflix',
           short_name: 'Deenflix',
           description:
@@ -41,11 +42,13 @@ export default defineConfig(() => {
               src: '/pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
+              purpose: 'any',
             },
             {
               src: '/pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
+              purpose: 'any',
             },
             {
               src: '/pwa-maskable-512x512.png',
@@ -58,8 +61,9 @@ export default defineConfig(() => {
         workbox: {
           cleanupOutdatedCaches: true,
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webp,woff2}'],
+          globIgnores: ['assets/aistudio/**', '**/assets/aistudio/**'],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//, /^\/studio/],
+          navigateFallbackDenylist: studioEnabled ? [/^\/api\//] : [/^\/api\//, /^\/studio/],
           runtimeCaching: [
             {
               // Cache local public catalogue & homepage JSON only (stale-while-revalidate)
@@ -90,7 +94,7 @@ export default defineConfig(() => {
           ],
         },
       }),
-      // Copies src/assets into dist/ so root-relative URLs still resolve in production builds.
+      // Copies src/assets into dist/ and strips internal AI Studio workspace docs/screenshots from production builds.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -104,16 +108,31 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
           }
-          // In public production builds, remove raw uploaded workspace docs from dist/assets/aistudio
-          if (!studioEnabled) {
-            const distAiStudio = path.resolve(distDir, 'assets/aistudio');
-            if (fs.existsSync(distAiStudio)) {
-              fs.rmSync(distAiStudio, { recursive: true, force: true });
-            }
+          const distAiStudio = path.resolve(distDir, 'assets/aistudio');
+          if (fs.existsSync(distAiStudio)) {
+            fs.rmSync(distAiStudio, { recursive: true, force: true });
           }
         },
       },
     ],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-react',
+                test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)/,
+              },
+              {
+                name: 'vendor-icons',
+                test: /node_modules[\\/]lucide-react/,
+              },
+            ],
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
