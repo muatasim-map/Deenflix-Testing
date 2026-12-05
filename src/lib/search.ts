@@ -1,4 +1,4 @@
-import type { DurationBucket, TitleRecord } from '../types/catalogue';
+import type { DurationBucket, SortOption, TitleRecord } from '../types/catalogue';
 
 /**
  * Normalizes Latin accents, casing, and Arabic/Urdu script variants
@@ -31,6 +31,68 @@ export interface SearchFilterCriteria {
   collection?: string;
   language?: string;
   duration?: DurationBucket;
+  sortBy?: SortOption;
+}
+
+export const SORT_OPTION_LABELS: Record<SortOption, string> = {
+  featured: 'Featured order',
+  'title-asc': 'Title (A–Z)',
+  shortest: 'Shortest first',
+  longest: 'Longest first',
+  'series-first': 'Series first',
+};
+
+export function isValidSortOption(value: string | null | undefined): value is SortOption {
+  return (
+    value === 'featured' ||
+    value === 'title-asc' ||
+    value === 'shortest' ||
+    value === 'longest' ||
+    value === 'series-first'
+  );
+}
+
+export function sortTitles(titles: TitleRecord[], sortBy: SortOption): TitleRecord[] {
+  if (sortBy === 'featured') return titles;
+  const copy = [...titles];
+  const hasKnownDuration = (t: TitleRecord) =>
+    typeof t.durationMinutes === 'number' &&
+    Number.isFinite(t.durationMinutes) &&
+    t.durationMinutes > 0;
+
+  switch (sortBy) {
+    case 'title-asc':
+      return copy.sort((a, b) => a.displayTitle.localeCompare(b.displayTitle));
+    case 'shortest':
+      return copy.sort((a, b) => {
+        const aKnown = hasKnownDuration(a);
+        const bKnown = hasKnownDuration(b);
+        if (aKnown && !bKnown) return -1;
+        if (!aKnown && bKnown) return 1;
+        if (aKnown && bKnown && a.durationMinutes !== b.durationMinutes) {
+          return (a.durationMinutes ?? 0) - (b.durationMinutes ?? 0);
+        }
+        return a.displayTitle.localeCompare(b.displayTitle);
+      });
+    case 'longest':
+      return copy.sort((a, b) => {
+        const aKnown = hasKnownDuration(a);
+        const bKnown = hasKnownDuration(b);
+        if (aKnown && !bKnown) return -1;
+        if (!aKnown && bKnown) return 1;
+        if (aKnown && bKnown && a.durationMinutes !== b.durationMinutes) {
+          return (b.durationMinutes ?? 0) - (a.durationMinutes ?? 0);
+        }
+        return a.displayTitle.localeCompare(b.displayTitle);
+      });
+    case 'series-first':
+      return copy.sort((a, b) => {
+        if (a.isSeries !== b.isSeries) return a.isSeries ? -1 : 1;
+        return a.displayTitle.localeCompare(b.displayTitle);
+      });
+    default:
+      return copy;
+  }
 }
 
 /**
@@ -217,5 +279,8 @@ export function searchAndFilterTitles(
     });
   }
 
-  return matches.map((m) => m.title);
+  const sorted = matches.map((m) => m.title);
+  return criteria.sortBy && criteria.sortBy !== 'featured'
+    ? sortTitles(sorted, criteria.sortBy)
+    : sorted;
 }

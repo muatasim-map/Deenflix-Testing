@@ -28,17 +28,37 @@ import {
   matchesDurationBucket,
   normalizeSearchText,
   searchAndFilterTitles,
+  sortTitles,
 } from '../lib/search';
 import {
   clearAllHistory,
   createEmptyPersonalStore,
   getResumePositionForVideo,
+  isExternalContentId,
+  isExternalVideoInWatchlist,
   loadPersonalStore,
+  makeExternalContentId,
   recordPlaybackProgress,
   restartVideoProgress,
   savePersonalStore,
+  toggleExternalWatchlistItem,
   toggleWatchlistItem,
 } from '../lib/storage';
+import {
+  annotateCatalogueDuplicates,
+  createDefaultDiscoverySettings,
+  exportDiscoverySettingsJson,
+  parseChannelInput,
+  parseDiscoverySettingsImport,
+} from '../lib/discoveryConfig';
+import {
+  classifyDiscoveredVideo,
+  clearDiscoveryServerCaches,
+  filterAndScoreYouTubeVideos,
+  formatVideoDuration,
+  handleDiscoverRequest,
+  parseIso8601Duration,
+} from '../../server/youtubeDiscovery';
 import { parseYouTubeUrl } from '../lib/youtube';
 import type { RawCatalogueExport, StoredArtworkAsset } from '../types/catalogue';
 
@@ -303,6 +323,33 @@ describe('A15–A16: Search, multilingual normalization, filters & related title
     expect(related.length).toBeGreaterThan(0);
     expect(related.some((t) => t.contentId === target.contentId)).toBe(false);
   });
+
+  it('sorts titles deterministically and places unknown durations after known durations', () => {
+    const clone = structuredClone(normalized);
+    const sample = clone.titles.slice(0, 3);
+    sample[0].durationMinutes = null;
+    sample[0].displayTitle = 'Zeta Title';
+    sample[1].durationMinutes = 90;
+    sample[1].displayTitle = 'Alpha Title';
+    sample[2].durationMinutes = 25;
+    sample[2].displayTitle = 'Beta Title';
+
+    expect(sortTitles(sample, 'title-asc').map((t) => t.displayTitle)).toEqual([
+      'Alpha Title',
+      'Beta Title',
+      'Zeta Title',
+    ]);
+    expect(sortTitles(sample, 'shortest').map((t) => t.displayTitle)).toEqual([
+      'Beta Title',
+      'Alpha Title',
+      'Zeta Title',
+    ]);
+    expect(sortTitles(sample, 'longest').map((t) => t.displayTitle)).toEqual([
+      'Alpha Title',
+      'Beta Title',
+      'Zeta Title',
+    ]);
+  });
 });
 
 describe('A19–A20: LocalStorage resilience & per-video progress isolation', () => {
@@ -427,3 +474,248 @@ describe('A21–A23: JSON import validation & Deployment ZIP export', () => {
     expect(exportedCatText).not.toContain('blob:');
   });
 });
+
+describe('Deenflix Discovery: Server filtering, classification, config & external saves', () => {
+  it('parses ISO 8601 YouTube durations and classifies full-length vs trailer/clip', () => {
+    expect(parseIso8601Duration('PT1H45M12S')).toBe(6312);
+    expect(formatVideoDuration(6312)).toBe('1h 45m');
+    expect(parseIso8601Duration('PT2M15S')).toBe(135);
+    expect(formatVideoDuration(135)).toBe('2m');
+    expect(parseIso8601Duration('invalid')).toBeNull();
+
+    expect(
+      classifyDiscoveredVideo(
+        'Bilal the movie',
+        'Bilal: A New Breed of Hero Full Animation Feature',
+        'Feature length animated film',
+        6300
+      )
+    ).toBe('full-length');
+
+    expect(
+      classifyDiscoveredVideo(
+        'Bilal the movie',
+        'Bilal Official Trailer #1 HD',
+        'Watch the teaser trailer',
+        140
+      )
+    ).toBe('clip-or-trailer');
+  });
+
+  it('filters blocked channels, excluded keywords, non-embeddable videos, region restrictions, and enforces allowlist in trusted mode', () => {
+    const trustedId = 'UC3vHW2h22WE-pNi5WJtRIjg';
+    const blockedId = 'UCBlockedChannel00000001';
+    const otherId = 'UCOtherValidChannel00002';
+
+    const candidates = [
+      {
+        videoId: 'aaaaaaaaaaa',
+        title: 'Bilal: Full Documentary Feature',
+        description: 'Historical biography',
+        channelId: trustedId,
+        channelTitle: 'Yaqeen Institute',
+        publishedAt: '2024-01-01T00:00:00Z',
+        thumbnailUrl: 'https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg',
+        isoDuration: 'PT1H15M0S',
+        embeddable: true,
+        privacyStatus: 'public',
+      },
+      {
+        videoId: 'aaaaaaaaaaa', // duplicate video ID
+        title: 'Bilal: Full Documentary Feature',
+        description: 'Duplicate entry',
+        channelId: trustedId,
+        channelTitle: 'Yaqeen Institute',
+        publishedAt: '2024-01-01T00:00:00Z',
+        thumbnailUrl: 'https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg',
+        isoDuration: 'PT1H15M0S',
+        embeddable: true,
+        privacyStatus: 'public',
+      },
+      {
+        videoId: 'bbbbbbbbbbb',
+        title: 'Bilal movie official trailer',
+        description: 'Short trailer clip',
+        channelId: otherId,
+        channelTitle: 'Cinema Hub',
+        publishedAt: '2024-01-01T00:00:00Z',
+        thumbnailUrl: 'https://i.ytimg.com/vi/bbbbbbbbbbb/hqdefault.jpg',
+        isoDuration: 'PT2M10S',
+        embeddable: true,
+        privacyStatus: 'public',
+      },
+      {
+        videoId: 'ccccccccccc',
+        title: 'Bilal movie reaction clickbait',
+        description: 'Should be excluded by keyword',
+        channelId: otherId,
+        channelTitle: 'Random',
+        publishedAt: '2024-01-01T00:00:00Z',
+        thumbnailUrl: '',
+        isoDuration: 'PT20M0S',
+        embeddable: true,
+        privacyStatus: 'public',
+      },
+      {
+        videoId: 'ddddddddddd',
+        title: 'Bilal documentary blocked channel',
+        description: 'Blocked',
+        channelId: blockedId,
+        channelTitle: 'Blocked Studio',
+        publishedAt: '2024-01-01T00:00:00Z',
+        thumbnailUrl: '',
+        isoDuration: 'PT1H0M0S',
+        embeddable: true,
+        privacyStatus: 'public',
+      },
+      {
+        videoId: 'eeeeeeeeeee',
+        title: 'Bilal non-embeddable upload',
+        description: 'Disabled embed',
+        channelId: trustedId,
+        channelTitle: 'Yaqeen Institute',
+        publishedAt: '2024-01-01T00:00:00Z',
+        thumbnailUrl: '',
+        isoDuration: 'PT50M0S',
+        embeddable: false,
+        privacyStatus: 'public',
+      },
+    ];
+
+    const baseInput = {
+      query: 'Bilal the movie',
+      trustedChannels: [{ channelId: trustedId, label: 'Yaqeen Institute', enabled: true }],
+      blockedChannelIds: [blockedId],
+      excludedKeywords: ['clickbait'],
+      durationBucket: 'all' as const,
+      regionCode: 'US',
+      relevanceLanguage: 'en',
+      maxResults: 18,
+    };
+
+    const trustedResults = filterAndScoreYouTubeVideos(candidates, {
+      ...baseInput,
+      mode: 'trusted-channels',
+    });
+    expect(trustedResults.length).toBe(1);
+    expect(trustedResults[0].videoId).toBe('aaaaaaaaaaa');
+    expect(trustedResults[0].classification).toBe('full-length');
+    expect(trustedResults[0].trustTier).toBe('trusted-channel');
+
+    const extendedResults = filterAndScoreYouTubeVideos(candidates, {
+      ...baseInput,
+      mode: 'extended-filtered',
+    });
+    expect(extendedResults.map((r) => r.videoId)).toEqual(['aaaaaaaaaaa', 'bbbbbbbbbbb']);
+    expect(extendedResults[1].classification).toBe('clip-or-trailer');
+  });
+
+  it('handles missing API key and curated-only discovery requests gracefully on server', async () => {
+    clearDiscoveryServerCaches();
+    const curatedRes = await handleDiscoverRequest({
+      body: { query: 'Bilal', mode: 'curated-only' },
+      clientIp: '127.0.0.1',
+      apiKey: undefined,
+    });
+    expect(curatedRes.status).toBe(200);
+    expect(curatedRes.payload.ok).toBe(true);
+    expect(curatedRes.payload.items).toEqual([]);
+
+    const missingKeyRes = await handleDiscoverRequest({
+      body: { query: 'Bilal', mode: 'trusted-channels' },
+      clientIp: '127.0.0.1',
+      apiKey: '',
+    });
+    expect(missingKeyRes.status).toBe(503);
+    expect(missingKeyRes.payload.ok).toBe(false);
+    expect(missingKeyRes.payload.errorCode).toBe('MISSING_API_KEY');
+  });
+
+  it('annotates duplicate curated catalogue matches and round-trips discovery JSON settings', () => {
+    const annotated = annotateCatalogueDuplicates(
+      [
+        {
+          videoId: 'Ue029tcgC6M',
+          title: 'Prophet Yusuf Episode 1',
+          description: '',
+          channelId: 'UCQHRLH8RQIrdGWMhf5heWiA',
+          channelTitle: 'Channel',
+          publishedAt: '',
+          thumbnailUrl: 'https://i.ytimg.com/vi/Ue029tcgC6M/hqdefault.jpg',
+          durationSeconds: 2700,
+          durationLabel: '45m',
+          classification: 'full-length',
+          trustTier: 'trusted-channel',
+          relevanceScore: 50,
+          embeddable: true,
+        },
+      ],
+      normalized.titles,
+      normalized.sources
+    );
+    expect(annotated[0].alreadyInCatalogue).toBe(true);
+    expect(annotated[0].matchingTitleSlug).toContain('hd-002');
+
+    const defaults = createDefaultDiscoverySettings();
+    const exported = exportDiscoverySettingsJson(defaults);
+    const reimported = parseDiscoverySettingsImport(exported);
+    expect(reimported.valid).toBe(true);
+    expect(reimported.settings?.defaultMode).toBe('trusted-channels');
+    expect(reimported.settings?.trustedChannels.length).toBeGreaterThanOrEqual(5);
+
+    expect(parseChannelInput('https://www.youtube.com/channel/UC3vHW2h22WE-pNi5WJtRIjg')).toEqual({
+      kind: 'id',
+      value: 'UC3vHW2h22WE-pNi5WJtRIjg',
+    });
+    expect(parseChannelInput('https://www.youtube.com/@yaqeeninstituteofficial')).toEqual({
+      kind: 'handle',
+      value: '@yaqeeninstituteofficial',
+    });
+  });
+
+  it('persists external YouTube watchlist bookmarks and resume progress cleanly', () => {
+    let store = createEmptyPersonalStore();
+    const snapshot = {
+      videoId: 'BilalTest01',
+      title: 'Bilal Documentary',
+      channelId: 'UC3vHW2h22WE-pNi5WJtRIjg',
+      channelTitle: 'Yaqeen Institute',
+      thumbnailUrl: 'https://i.ytimg.com/vi/BilalTest01/hqdefault.jpg',
+      durationSeconds: 3600,
+      durationLabel: '1h',
+    };
+
+    store = toggleExternalWatchlistItem(store, snapshot);
+    expect(isExternalVideoInWatchlist(store, 'BilalTest01')).toBe(true);
+
+    const extId = makeExternalContentId('BilalTest01');
+    expect(isExternalContentId(extId)).toBe(true);
+
+    store = recordPlaybackProgress(store, {
+      contentId: extId,
+      videoId: 'BilalTest01',
+      externalSnapshot: snapshot,
+      positionSeconds: 420,
+      durationSeconds: 3600,
+    });
+    expect(getResumePositionForVideo(store, extId, 'BilalTest01')).toBe(420);
+
+    const mem = new Map<string, string>();
+    const memStorage = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        mem.set(k, v);
+      },
+      removeItem: (k: string) => mem.delete(k),
+      clear: () => mem.clear(),
+      key: () => null,
+      length: mem.size,
+    } as Storage;
+    savePersonalStore(store, memStorage);
+
+    const loaded = loadPersonalStore(memStorage);
+    expect(loaded.externalWatchlist.length).toBe(1);
+    expect(loaded.history[0].externalSnapshot?.title).toBe('Bilal Documentary');
+  });
+});
+

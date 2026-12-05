@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
+  Compass,
   Edit3,
   Film,
   FolderArchive,
@@ -27,6 +28,7 @@ import type {
   SourceRecord,
   TitleRecord,
 } from '../types/catalogue';
+import { StudioDiscoveryPanel } from './StudioDiscoveryPanel';
 import { StudioHomepagePanel } from './StudioHomepagePanel';
 import { StudioImportExportPanel } from './StudioImportExportPanel';
 import { StudioTitleEditor } from './StudioTitleEditor';
@@ -42,7 +44,7 @@ export default function StudioPage() {
     updateStudioState,
   } = useCatalogue();
 
-  const [section, setSection] = useState<'catalogue' | 'homepage' | 'import-export'>(
+  const [section, setSection] = useState<'catalogue' | 'homepage' | 'discovery' | 'import-export'>(
     'catalogue'
   );
   const [search, setSearch] = useState('');
@@ -287,6 +289,7 @@ export default function StudioPage() {
             [
               { id: 'catalogue', label: 'Catalogue & Approvals', icon: Film },
               { id: 'homepage', label: 'Homepage & Ramadan', icon: LayoutTemplate },
+              { id: 'discovery', label: 'YouTube Sources', icon: Compass },
               { id: 'import-export', label: 'Import, Backup & ZIP Export', icon: FolderArchive },
             ] as const
           ).map(({ id, label, icon: Icon }) => (
@@ -512,6 +515,8 @@ export default function StudioPage() {
             onSave={async (nextHome) => updateStudioState(studioCatalogue, nextHome)}
           />
         )}
+
+        {section === 'discovery' && <StudioDiscoveryPanel />}
 
         {section === 'import-export' && (
           <StudioImportExportPanel

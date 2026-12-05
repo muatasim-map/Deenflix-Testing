@@ -3,9 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ContentCard } from '../components/ContentCard';
 import { FilterBar } from '../components/FilterBar';
 import { useCatalogue } from '../context/CatalogueContext';
-import { extractUniqueLanguages, searchAndFilterTitles } from '../lib/search';
+import {
+  extractUniqueLanguages,
+  isValidSortOption,
+  searchAndFilterTitles,
+} from '../lib/search';
 import { usePageMeta } from '../lib/seo';
-import type { DurationBucket } from '../types/catalogue';
+import type { DurationBucket, SortOption } from '../types/catalogue';
 
 export function ExplorePage() {
   const { activeCatalogue, viewMode, studioEnabled, setViewMode } = useCatalogue();
@@ -16,6 +20,8 @@ export function ExplorePage() {
   const selectedCollection = searchParams.get('collection') || 'all';
   const selectedLanguage = searchParams.get('language') || 'all';
   const selectedDuration = (searchParams.get('duration') as DurationBucket) || 'all';
+  const rawSort = searchParams.get('sort');
+  const selectedSort: SortOption = isValidSortOption(rawSort) ? rawSort : 'featured';
 
   const heading =
     selectedCollection !== 'all'
@@ -49,6 +55,7 @@ export function ExplorePage() {
         collection: selectedCollection,
         language: selectedLanguage,
         duration: selectedDuration,
+        sortBy: selectedSort,
       }),
     [
       activeCatalogue.titles,
@@ -57,6 +64,7 @@ export function ExplorePage() {
       selectedCollection,
       selectedLanguage,
       selectedDuration,
+      selectedSort,
     ]
   );
 
@@ -144,11 +152,15 @@ export function ExplorePage() {
         selectedGenre={selectedGenre}
         selectedLanguage={selectedLanguage}
         selectedDuration={selectedDuration}
+        selectedSort={selectedSort}
+        activeCollection={selectedCollection}
         resultCount={filteredTitles.length}
         onCategoryChange={(v) => updateParam('category', v)}
         onGenreChange={(v) => updateParam('genre', v)}
         onLanguageChange={(v) => updateParam('language', v)}
         onDurationChange={(v) => updateParam('duration', v)}
+        onSortChange={(v) => updateParam('sort', v === 'featured' ? 'all' : v)}
+        onClearCollection={() => updateParam('collection', 'all')}
         onReset={resetAll}
       />
 
@@ -200,7 +212,7 @@ export function ExplorePage() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-8 sm:gap-x-4 sm:gap-y-10">
           {filteredTitles.map((title) => (
             <ContentCard
               key={title.contentId}

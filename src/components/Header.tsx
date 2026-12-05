@@ -1,7 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Bookmark, Search, SlidersHorizontal, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Bookmark,
+  Info,
+  Play,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { useCatalogue } from '../context/CatalogueContext';
+import { useTitlePreview } from '../context/TitlePreviewContext';
+import { isTitlePlayableInApp } from '../lib/catalogueAdapter';
+import { getTitleDurationLabel, searchAndFilterTitles } from '../lib/search';
+import { ArtworkImage } from './ArtworkImage';
 import { BrandLogo } from './BrandLogo';
 
 const PRIMARY_NAV = [
@@ -14,13 +26,28 @@ const PRIMARY_NAV = [
 ];
 
 export function Header() {
-  const { studioEnabled, personal } = useCatalogue();
+  const {
+    studioEnabled,
+    personal,
+    activeCatalogue,
+    requireStrictApproval,
+    getArtworkFallbackVideoId,
+    getSecondaryArtworkVideoId,
+  } = useCatalogue();
+  const { openPreview } = useTitlePreview();
+
   const [scrolled, setScrolled] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchDraft, setSearchDraft] = useState('');
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+
+  const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
+
+  const isOnSearchRoute = location.pathname === '/search';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -30,6 +57,8 @@ export function Header() {
   }, []);
 
   useEffect(() => {
+    setDropdownOpen(false);
+    setHighlightedIndex(-1);
     if (location.pathname === '/search') {
       const q = new URLSearchParams(location.search).get('q') ?? '';
       setSearchDraft(q);
@@ -42,6 +71,37 @@ export function Header() {
     }
   }, [searchOpen]);
 
+  useEffect(() => {
+    const handlePointerDown = (e: PointerEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        setDropdownOpen(false);
+        setHighlightedIndex(-1);
+        if (!searchDraft.trim() && !isOnSearchRoute) {
+          setSearchOpen(false);
+        }
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [searchDraft, isOnSearchRoute]);
+
+  const liveMatches = useMemo(() => {
+    if (isOnSearchRoute || !searchDraft.trim()) return [];
+    return searchAndFilterTitles(activeCatalogue.titles, { query: searchDraft });
+  }, [isOnSearchRoute, searchDraft, activeCatalogue.titles]);
+
+  const topMatches = liveMatches.slice(0, 6);
+  const showPopover =
+    searchOpen && !isOnSearchRoute && dropdownOpen && searchDraft.trim().length > 0;
+
+  const closePopover = () => {
+    setDropdownOpen(false);
+    setHighlightedIndex(-1);
+  };
+
   const isNavItemActive = (to: string): boolean => {
     if (to === '/') return location.pathname === '/';
     const [pathPart, queryPart] = to.split('?');
@@ -52,21 +112,51 @@ export function Header() {
 
   const handleInlineSearchChange = (value: string) => {
     setSearchDraft(value);
-    if (value.trim()) {
-      navigate(`/search?q=${encodeURIComponent(value)}`, {
-        replace: location.pathname === '/search',
-      });
-    } else if (location.pathname === '/search') {
-      navigate('/search', { replace: true });
+    setHighlightedIndex(-1);
+    if (isOnSearchRoute) {
+      if (value.trim()) {
+        navigate(`/search?q=${encodeURIComponent(value)}`, { replace: true });
+      } else {
+        navigate('/search', { replace: true });
+      }
+      return;
     }
+    setDropdownOpen(Boolean(value.trim()));
   };
 
   const handleInlineSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
-      setSearchOpen(false);
-      setSearchDraft('');
-    } else if (e.key === 'Enter' && searchDraft.trim()) {
-      navigate(`/search?q=${encodeURIComponent(searchDraft.trim())}`);
+      closePopover();
+      if (!searchDraft.trim()) {
+        setSearchOpen(false);
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowDown' && showPopover && topMatches.length > 0) {
+      e.preventDefault();
+      setHighlightedIndex((prev) => (prev + 1) % topMatches.length);
+      return;
+    }
+
+    if (e.key === 'ArrowUp' && showPopover && topMatches.length > 0) {
+      e.preventDefault();
+      setHighlightedIndex((prev) => (prev <= 0 ? topMatches.length - 1 : prev - 1));
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      if (showPopover && highlightedIndex >= 0 && topMatches[highlightedIndex]) {
+        e.preventDefault();
+        const picked = topMatches[highlightedIndex];
+        closePopover();
+        navigate(`/title/${encodeURIComponent(picked.slug)}`);
+        return;
+      }
+      if (searchDraft.trim()) {
+        closePopover();
+        navigate(`/search?q=${encodeURIComponent(searchDraft.trim())}&discover=1`);
+      }
     }
   };
 
@@ -124,10 +214,10 @@ export function Header() {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Netflix-style inline quick search on desktop; dedicated search route on mobile */}
-            <div className="hidden sm:flex items-center">
-              {searchOpen || location.pathname === '/search' ? (
-                <div className="flex items-center h-9 px-2.5 rounded-[4px] bg-[#080808]/90 border border-white/40 transition-all w-52 lg:w-64">
+            {/* Desktop live quick-search dropdown (never interrupts browsing while typing) */}
+            <div ref={searchContainerRef} className="hidden sm:flex items-center relative">
+              {searchOpen || isOnSearchRoute ? (
+                <div className="flex items-center h-9 px-2.5 rounded-[4px] bg-[#080808]/95 border border-white/40 transition-all w-56 lg:w-72">
                   <Search className="w-4 h-4 text-[#D4D4D8] shrink-0" aria-hidden="true" />
                   <label htmlFor="header-inline-search" className="sr-only">
                     Quick search Deenflix
@@ -137,18 +227,22 @@ export function Header() {
                     id="header-inline-search"
                     type="text"
                     dir="auto"
+                    role="combobox"
+                    aria-expanded={showPopover}
+                    aria-controls="header-quick-search-list"
+                    aria-autocomplete="list"
                     value={searchDraft}
-                    onChange={(e) => handleInlineSearchChange(e.target.value)}
-                    onKeyDown={handleInlineSearchKeyDown}
-                    onBlur={() => {
-                      if (!searchDraft.trim() && location.pathname !== '/search') {
-                        setSearchOpen(false);
+                    onFocus={() => {
+                      if (!isOnSearchRoute && searchDraft.trim()) {
+                        setDropdownOpen(true);
                       }
                     }}
+                    onChange={(e) => handleInlineSearchChange(e.target.value)}
+                    onKeyDown={handleInlineSearchKeyDown}
                     placeholder="Titles, speakers, genres..."
                     className="w-full bg-transparent px-2 text-xs sm:text-sm text-white placeholder:text-[#71717A] focus:outline-none"
                   />
-                  {(searchDraft || location.pathname !== '/search') && (
+                  {(searchDraft || !isOnSearchRoute) && (
                     <button
                       type="button"
                       onClick={() => {
@@ -156,6 +250,7 @@ export function Header() {
                           handleInlineSearchChange('');
                           searchInputRef.current?.focus();
                         } else {
+                          closePopover();
                           setSearchOpen(false);
                         }
                       }}
@@ -175,6 +270,154 @@ export function Header() {
                 >
                   <Search className="w-5 h-5" aria-hidden="true" />
                 </button>
+              )}
+
+              {showPopover && (
+                <div
+                  id="header-quick-search-list"
+                  role="listbox"
+                  aria-label="Quick search results"
+                  className="absolute right-0 top-[calc(100%+8px)] w-[360px] lg:w-[440px] rounded-[6px] bg-[#141416] border border-white/[0.12] shadow-[0_24px_60px_rgba(0,0,0,0.95)] overflow-hidden z-50"
+                >
+                  <div className="px-3.5 py-2 border-b border-white/[0.06] flex items-center justify-between text-[11px] font-semibold text-[#A1A1AA]">
+                    <span>Top Matches</span>
+                    <span className="tabular-nums">
+                      {liveMatches.length} {liveMatches.length === 1 ? 'result' : 'results'}
+                    </span>
+                  </div>
+
+                  {topMatches.length === 0 ? (
+                    <div className="p-5 text-center space-y-3">
+                      <p className="text-xs sm:text-sm text-[#A1A1AA]">
+                        No matches for “{searchDraft.trim()}” in Deenflix
+                      </p>
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <Link
+                          to={`/search?q=${encodeURIComponent(searchDraft.trim())}&discover=1`}
+                          onClick={closePopover}
+                          className="inline-flex items-center justify-center min-h-[34px] px-3.5 rounded-[4px] bg-[#F5F5F7] hover:bg-white text-xs font-semibold text-[#080808] transition-colors"
+                        >
+                          Discover on YouTube
+                        </Link>
+                        <Link
+                          to="/explore"
+                          onClick={closePopover}
+                          className="inline-flex items-center justify-center min-h-[34px] px-3.5 rounded-[4px] bg-white/10 hover:bg-white/15 text-xs font-semibold text-[#F5F5F7] transition-colors"
+                        >
+                          Browse Explore
+                        </Link>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="divide-y divide-white/[0.05] max-h-[380px] overflow-y-auto">
+                        {topMatches.map((title, idx) => {
+                          const playable = isTitlePlayableInApp(
+                            title,
+                            activeCatalogue.sources,
+                            requireStrictApproval
+                          );
+                          const fallbackVideoId = getArtworkFallbackVideoId(title);
+                          const secondaryFallbackVideoId =
+                            getSecondaryArtworkVideoId(title);
+                          const isHighlighted = idx === highlightedIndex;
+                          const metaText = [
+                            title.browseCategory,
+                            title.durationMinutes && title.durationMinutes > 0
+                              ? getTitleDurationLabel(title.durationMinutes)
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ');
+
+                          return (
+                            <div
+                              key={title.contentId}
+                              role="option"
+                              aria-selected={isHighlighted}
+                              onMouseEnter={() => setHighlightedIndex(idx)}
+                              className={`flex items-center gap-3 px-3 py-2.5 transition-colors ${
+                                isHighlighted ? 'bg-white/[0.08]' : 'hover:bg-white/[0.05]'
+                              }`}
+                            >
+                              <Link
+                                to={`/title/${encodeURIComponent(title.slug)}`}
+                                onClick={closePopover}
+                                className="flex items-center gap-3 flex-1 min-w-0"
+                              >
+                                <div className="w-20 shrink-0 rounded-[3px] overflow-hidden bg-[#0D0D0F] ring-1 ring-white/[0.08]">
+                                  <ArtworkImage
+                                    slot="thumbnail"
+                                    title={title.displayTitle}
+                                    config={title.artwork.thumbnail}
+                                    fallbackVideoId={fallbackVideoId}
+                                    secondaryFallbackVideoId={secondaryFallbackVideoId}
+                                    alt={title.displayTitle}
+                                  />
+                                </div>
+                                <div className="min-w-0 space-y-0.5">
+                                  <p
+                                    dir="auto"
+                                    className="text-[13px] font-semibold text-[#F5F5F7] line-clamp-1"
+                                  >
+                                    {title.displayTitle}
+                                  </p>
+                                  <p className="text-[11px] text-[#A1A1AA] line-clamp-1 tabular-nums">
+                                    {metaText}
+                                  </p>
+                                </div>
+                              </Link>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {playable && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      closePopover();
+                                      navigate(`/watch/${encodeURIComponent(title.slug)}`);
+                                    }}
+                                    aria-label={`Play ${title.displayTitle}`}
+                                    title="Play"
+                                    className="w-8 h-8 rounded-full bg-white hover:bg-[#E5E5E7] text-[#080808] flex items-center justify-center shadow transition-transform active:scale-95"
+                                  >
+                                    <Play className="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true" />
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    closePopover();
+                                    openPreview(title.contentId);
+                                  }}
+                                  aria-label={`Quick preview ${title.displayTitle}`}
+                                  title="Quick preview"
+                                  className="w-8 h-8 rounded-full bg-[#242428] hover:bg-[#323238] border border-white/25 hover:border-white text-[#F5F5F7] flex items-center justify-center transition-colors"
+                                >
+                                  <Info className="w-3.5 h-3.5" aria-hidden="true" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const q = searchDraft.trim();
+                          closePopover();
+                          navigate(`/search?q=${encodeURIComponent(q)}&discover=1`);
+                        }}
+                        className="w-full px-3.5 py-2.5 bg-[#101012] hover:bg-[#1B1B20] border-t border-white/[0.08] flex items-center justify-between text-xs font-semibold text-[#F5F5F7] transition-colors"
+                      >
+                        <span className="truncate">
+                          View all {liveMatches.length} results for “{searchDraft.trim()}”
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                      </button>
+                    </>
+                  )}
+                </div>
               )}
             </div>
 
@@ -203,9 +446,9 @@ export function Header() {
             >
               <Bookmark className="w-4 h-4" aria-hidden="true" />
               <span className="hidden lg:inline">My List</span>
-              {personal.watchlist.length > 0 && (
+              {personal.watchlist.length + personal.externalWatchlist.length > 0 && (
                 <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#E50914] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
-                  {personal.watchlist.length}
+                  {personal.watchlist.length + personal.externalWatchlist.length}
                 </span>
               )}
             </NavLink>

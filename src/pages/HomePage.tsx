@@ -1,5 +1,6 @@
 import { Fragment, useMemo } from 'react';
-import { X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Play, X } from 'lucide-react';
 import { ComingSoonHome } from '../components/ComingSoonHome';
 import { ContentRail } from '../components/ContentRail';
 import { Hero } from '../components/Hero';
@@ -7,7 +8,8 @@ import { TopTenRail } from '../components/TopTenRail';
 import { useCatalogue } from '../context/CatalogueContext';
 import { isTitlePlayableInApp } from '../lib/catalogueAdapter';
 import { usePageMeta } from '../lib/seo';
-import type { TitleRecord } from '../types/catalogue';
+import { isExternalContentId } from '../lib/storage';
+import type { ExternalVideoSnapshot, TitleRecord, WatchProgressEntry } from '../types/catalogue';
 
 export function HomePage() {
   usePageMeta();
@@ -45,6 +47,19 @@ export function HomePage() {
     }
     return list;
   }, [personal.history, titlesById]);
+
+  const externalContinueItems = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Array<{ entry: WatchProgressEntry; snapshot: ExternalVideoSnapshot }> = [];
+    for (const entry of personal.history) {
+      if (entry.completed) continue;
+      if (!isExternalContentId(entry.contentId) || !entry.externalSnapshot) continue;
+      if (seen.has(entry.videoId)) continue;
+      seen.add(entry.videoId);
+      list.push({ entry, snapshot: entry.externalSnapshot });
+    }
+    return list.slice(0, 12);
+  }, [personal.history]);
 
   // Featured Netflix billboard carousel (up to 5 curated highlights: explicit Studio pick first, then playable/visual epics)
   const heroSlides = useMemo(() => {
@@ -314,6 +329,74 @@ export function HomePage() {
             layout="landscape"
             exploreHref="/my-list"
           />
+        )}
+
+        {externalContinueItems.length > 0 && (
+          <section
+            aria-labelledby="continue-watching-external-heading"
+            className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 py-4 space-y-3"
+          >
+            <div className="flex items-baseline justify-between gap-4">
+              <div>
+                <h2
+                  id="continue-watching-external-heading"
+                  className="text-lg sm:text-xl font-bold tracking-tight text-[#F5F5F7]"
+                >
+                  Continue Watching · YouTube Discovery
+                </h2>
+                <p className="text-xs text-[#A1A1AA]">
+                  External · Unverified videos saved in your browser history
+                </p>
+              </div>
+              <Link
+                to="/my-list"
+                className="text-xs font-medium text-[#A1A1AA] hover:text-white whitespace-nowrap"
+              >
+                Manage in My List
+              </Link>
+            </div>
+            <div className="rail-scroll flex gap-3 sm:gap-4 overflow-x-auto pb-2">
+              {externalContinueItems.map(({ entry, snapshot }) => (
+                <Link
+                  key={entry.key}
+                  to={`/watch/yt/${encodeURIComponent(entry.videoId)}`}
+                  state={{ video: snapshot }}
+                  className="group w-[220px] sm:w-[250px] shrink-0 block space-y-1.5"
+                >
+                  <div className="relative aspect-video rounded-[4px] overflow-hidden bg-[#141414] ring-1 ring-white/[0.08] group-hover:ring-white/30 transition-all">
+                    <img
+                      src={snapshot.thumbnailUrl}
+                      alt={snapshot.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 flex items-center justify-center bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <span className="w-10 h-10 rounded-full bg-white text-[#080808] flex items-center justify-center shadow-lg">
+                        <Play className="w-4 h-4 fill-current ml-0.5" />
+                      </span>
+                    </span>
+                    <div className="absolute inset-x-0 bottom-0 h-[3px] bg-white/25">
+                      <div
+                        className="h-full bg-[#E50914]"
+                        style={{ width: `${Math.min(100, entry.percentComplete)}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className="px-0.5 space-y-0.5">
+                    <h3 dir="auto" className="text-[13px] font-medium text-[#E5E5E7] line-clamp-1">
+                      {snapshot.title}
+                    </h3>
+                    <p className="text-[11px] text-[#A1A1AA] line-clamp-1">
+                      External · {snapshot.channelTitle}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
         )}
 
         {ramadanThirtyDay.titles.length > 0 && (

@@ -18,6 +18,8 @@ export type RailLayout = 'landscape' | 'portrait';
 
 export type DurationBucket = 'all' | 'under-15' | '15-30' | '30-60' | '60-plus' | 'unknown';
 
+export type SortOption = 'featured' | 'title-asc' | 'shortest' | 'longest' | 'series-first';
+
 export type AppViewMode = 'public' | 'draft-preview';
 
 /** Raw workbook-exported JSON shapes matching Deenflix_Catalogue.json exactly */
@@ -302,6 +304,67 @@ export interface StoredArtworkAsset {
   updatedAt: string;
 }
 
+export type DiscoveryMode = 'curated-only' | 'trusted-channels' | 'extended-filtered';
+
+export type DiscoveredVideoClassification = 'full-length' | 'clip-or-trailer' | 'standard';
+
+export type DiscoveredVideoTrustTier = 'trusted-channel' | 'filtered-external';
+
+export interface TrustedChannelEntry {
+  channelId: string;
+  label: string;
+  enabled: boolean;
+  notes?: string;
+}
+
+export interface DiscoverySettings {
+  schemaVersion: number;
+  defaultMode: DiscoveryMode;
+  trustedChannels: TrustedChannelEntry[];
+  blockedChannelIds: string[];
+  excludedKeywords: string[];
+  regionCode: string;
+  relevanceLanguage: string;
+  maxResults: number;
+}
+
+export interface DiscoveredYouTubeVideo {
+  videoId: string;
+  title: string;
+  description: string;
+  channelId: string;
+  channelTitle: string;
+  publishedAt: string;
+  thumbnailUrl: string;
+  durationSeconds: number | null;
+  durationLabel: string;
+  classification: DiscoveredVideoClassification;
+  trustTier: DiscoveredVideoTrustTier;
+  matchedTrustedChannelLabel?: string;
+  relevanceScore: number;
+  embeddable: boolean;
+  alreadyInCatalogue?: boolean;
+  matchingTitleSlug?: string;
+  matchingTitleDisplay?: string;
+}
+
+export interface ExternalVideoSnapshot {
+  videoId: string;
+  title: string;
+  channelId: string;
+  channelTitle: string;
+  thumbnailUrl: string;
+  durationSeconds: number | null;
+  durationLabel: string;
+  publishedAt?: string;
+  classification?: DiscoveredVideoClassification;
+  trustTier?: DiscoveredVideoTrustTier;
+}
+
+export interface ExternalWatchlistItem extends ExternalVideoSnapshot {
+  addedAt: string;
+}
+
 export interface WatchlistEntry {
   contentId: string;
   addedAt: string;
@@ -315,6 +378,7 @@ export interface WatchProgressEntry {
   episodeId?: string;
   episodeLabel?: string;
   languageLabel?: string;
+  externalSnapshot?: ExternalVideoSnapshot;
   positionSeconds: number;
   durationSeconds: number;
   percentComplete: number;
@@ -325,6 +389,7 @@ export interface WatchProgressEntry {
 export interface PersonalStoreState {
   schemaVersion: number;
   watchlist: WatchlistEntry[];
+  externalWatchlist: ExternalWatchlistItem[];
   history: WatchProgressEntry[];
   dismissedRamadanBanner: boolean;
 }

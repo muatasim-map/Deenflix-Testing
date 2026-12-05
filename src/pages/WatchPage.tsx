@@ -2,11 +2,15 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  Bookmark,
+  Check,
   ChevronLeft,
   ChevronRight,
   Lock,
   RotateCcw,
+  Share2,
 } from 'lucide-react';
+import { ContentRail } from '../components/ContentRail';
 import { EpisodeList } from '../components/EpisodeList';
 import { YouTubePlayer } from '../components/YouTubePlayer';
 import { useCatalogue } from '../context/CatalogueContext';
@@ -14,6 +18,7 @@ import {
   extractContentIdFromRouteParam,
   getPlayableEpisodesForTitle,
   getPlayableSourcesForTitle,
+  getRelatedTitles,
 } from '../lib/catalogueAdapter';
 import { usePageMeta } from '../lib/seo';
 import { getResumePositionForVideo } from '../lib/storage';
@@ -30,11 +35,14 @@ export function WatchPage() {
     personal,
     saveProgress,
     restartProgress,
+    isInWatchlist,
+    toggleWatchlist,
     sessionUnavailableVideos,
     markVideoUnavailableForSession,
   } = useCatalogue();
 
   const [cinemaMode, setCinemaMode] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   const contentId = extractContentIdFromRouteParam(slug);
   const title = useMemo(
@@ -98,6 +106,11 @@ export function WatchPage() {
       ? playableEpisodes[activeEpisodeIndex + 1]
       : null;
 
+  const relatedTitles = useMemo(() => {
+    if (!title) return [];
+    return getRelatedTitles(title, activeCatalogue.titles, 10);
+  }, [title, activeCatalogue.titles]);
+
   usePageMeta(
     title
       ? activeEpisode
@@ -115,7 +128,7 @@ export function WatchPage() {
         </p>
         <Link
           to="/"
-          className="min-h-[44px] px-5 rounded-lg bg-[#F5F5F7] text-[#080808] text-sm font-semibold inline-flex items-center"
+          className="min-h-[44px] px-5 rounded-[4px] bg-[#F5F5F7] text-[#080808] text-sm font-semibold inline-flex items-center"
         >
           Back to Home
         </Link>
@@ -138,7 +151,7 @@ export function WatchPage() {
         <div className="flex items-center justify-center gap-3 pt-2">
           <Link
             to={`/title/${encodeURIComponent(title.slug)}`}
-            className="min-h-[44px] px-5 rounded-lg bg-[#F5F5F7] text-[#080808] text-sm font-semibold inline-flex items-center"
+            className="min-h-[44px] px-5 rounded-[4px] bg-[#F5F5F7] text-[#080808] text-sm font-semibold inline-flex items-center"
           >
             Back to Title Details
           </Link>
@@ -154,6 +167,27 @@ export function WatchPage() {
   );
 
   const isSessionUnavailable = sessionUnavailableVideos.has(activeVideoId);
+
+  const saved = isInWatchlist(title.contentId);
+
+  const handleShare = async () => {
+    const shareUrl = `${window.location.origin}/title/${encodeURIComponent(title.slug)}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: `${title.displayTitle} · Deenflix`,
+          url: shareUrl,
+        });
+        setShareFeedback('Shared');
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(shareUrl);
+        setShareFeedback('Link copied');
+      }
+    } catch {
+      // Ignore dismissed share sheet
+    }
+    window.setTimeout(() => setShareFeedback(null), 2200);
+  };
 
   const selectEpisode = (ep: EpisodeRecord) => {
     const next = new URLSearchParams(searchParams);
@@ -268,29 +302,62 @@ export function WatchPage() {
             </p>
           </div>
 
-          {/* Explicit manual Previous / Next episode navigation (no endless autoplay!) */}
-          {(prevEpisode || nextEpisode) && (
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                disabled={!prevEpisode}
-                onClick={() => prevEpisode && selectEpisode(prevEpisode)}
-                className="min-h-[42px] px-4 rounded-[4px] bg-[#111113] hover:bg-[#1E1E22] disabled:opacity-40 disabled:cursor-not-allowed border border-white/15 text-sm font-medium text-[#F5F5F7] inline-flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-                <span>Previous</span>
-              </button>
-              <button
-                type="button"
-                disabled={!nextEpisode}
-                onClick={() => nextEpisode && selectEpisode(nextEpisode)}
-                className="min-h-[42px] px-4 rounded-[4px] bg-[#F5F5F7] hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed text-sm font-bold text-[#080808] inline-flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <span>Next Episode</span>
-                <ChevronRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-          )}
+          {/* Quick actions (My List & Share) + Manual Previous / Next episode navigation */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => toggleWatchlist(title.contentId)}
+              aria-pressed={saved}
+              aria-label={saved ? 'Remove from My List' : 'Add to My List'}
+              title={saved ? 'In My List' : 'Add to My List'}
+              className={`min-h-[42px] px-3.5 rounded-[4px] border text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                saved
+                  ? 'bg-white/15 border-white text-white'
+                  : 'bg-[#111113] hover:bg-[#1E1E22] border-white/15 text-[#F5F5F7]'
+              }`}
+            >
+              {saved ? (
+                <Check className="w-4 h-4 text-[#E50914]" aria-hidden="true" />
+              ) : (
+                <Bookmark className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{saved ? 'In My List' : 'My List'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleShare}
+              aria-label="Share title"
+              title="Share"
+              className="min-h-[42px] px-3.5 rounded-[4px] bg-[#111113] hover:bg-[#1E1E22] border border-white/15 text-xs sm:text-sm font-medium text-[#F5F5F7] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <Share2 className="w-4 h-4" aria-hidden="true" />
+              <span>{shareFeedback || 'Share'}</span>
+            </button>
+
+            {(prevEpisode || nextEpisode) && (
+              <>
+                <button
+                  type="button"
+                  disabled={!prevEpisode}
+                  onClick={() => prevEpisode && selectEpisode(prevEpisode)}
+                  className="min-h-[42px] px-4 rounded-[4px] bg-[#111113] hover:bg-[#1E1E22] disabled:opacity-40 disabled:cursor-not-allowed border border-white/15 text-sm font-medium text-[#F5F5F7] inline-flex items-center gap-1.5 whitespace-nowrap"
+                >
+                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                  <span>Previous</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!nextEpisode}
+                  onClick={() => nextEpisode && selectEpisode(nextEpisode)}
+                  className="min-h-[42px] px-4 rounded-[4px] bg-[#F5F5F7] hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed text-sm font-bold text-[#080808] inline-flex items-center gap-1.5 whitespace-nowrap"
+                >
+                  <span>Next Episode</span>
+                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Language / video variant switcher (switching actually changes the real YouTube videoId!) */}
@@ -327,6 +394,19 @@ export function WatchPage() {
             activeEpisodeId={activeEpisode?.episodeId}
             onSelectEpisode={selectEpisode}
           />
+        )}
+
+        {/* Onward Discovery: More Like This (no automatic video-to-video chaining) */}
+        {relatedTitles.length > 0 && (
+          <div className="-mx-4 sm:-mx-6 lg:-mx-12 pt-2">
+            <ContentRail
+              id="watch-related-titles"
+              heading="More Like This"
+              subtitle="Related curated selections"
+              titles={relatedTitles}
+              layout="landscape"
+            />
+          </div>
         )}
       </div>
     </div>

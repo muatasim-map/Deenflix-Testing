@@ -8,6 +8,7 @@ import { TitlePreviewModal } from './components/TitlePreviewModal';
 import { CatalogueProvider } from './context/CatalogueContext';
 import { TitlePreviewProvider } from './context/TitlePreviewContext';
 import { ExplorePage } from './pages/ExplorePage';
+import { ExternalWatchPage } from './pages/ExternalWatchPage';
 import { HomePage } from './pages/HomePage';
 import { MyListPage } from './pages/MyListPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -84,6 +85,7 @@ export default function App() {
                 <Route path="/explore" element={<ExplorePage />} />
                 <Route path="/search" element={<SearchPage />} />
                 <Route path="/title/:slug" element={<TitleDetailsPage />} />
+                <Route path="/watch/yt/:videoId" element={<ExternalWatchPage />} />
                 <Route path="/watch/:slug" element={<WatchPage />} />
                 <Route path="/my-list" element={<MyListPage />} />
                 <Route path="*" element={<NotFoundPage />} />
