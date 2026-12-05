@@ -24,7 +24,7 @@ export function ComingSoonHome() {
           Public Library · Editorial Verification In Progress
         </p>
 
-        <h1 className="mt-4 text-3xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight text-[#F5F5F7] leading-[1.08]">
+        <h1 className="mt-4 text-3xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight text-[#F5F5F7] leading-[1.08] text-balance">
           Meaningful Islamic streaming, curated with care.
         </h1>
 
@@ -38,7 +38,7 @@ export function ComingSoonHome() {
             <>
               <Link
                 to="/studio"
-                className="min-h-[48px] px-6 rounded-lg bg-[#F5F5F7] hover:bg-white text-[#080808] font-bold text-sm sm:text-base inline-flex items-center gap-2 transition-colors"
+                className="min-h-[48px] px-6 rounded-[4px] bg-[#F5F5F7] hover:bg-white text-[#080808] font-bold text-sm sm:text-base inline-flex items-center gap-2 transition-colors"
               >
                 <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
                 <span>Open Deenflix Studio</span>
@@ -46,7 +46,7 @@ export function ComingSoonHome() {
               <button
                 type="button"
                 onClick={() => setViewMode('draft-preview')}
-                className="min-h-[48px] px-6 rounded-lg bg-[#141414] hover:bg-[#262626] border border-[#333333] text-[#F5F5F7] font-semibold text-sm sm:text-base inline-flex items-center gap-2 transition-colors"
+                className="min-h-[48px] px-6 rounded-[4px] bg-[#141416] hover:bg-[#202026] border border-white/15 text-[#F5F5F7] font-semibold text-sm sm:text-base inline-flex items-center gap-2 transition-colors"
               >
                 <Eye className="w-4 h-4 text-[#E50914]" aria-hidden="true" />
                 <span>
@@ -57,7 +57,7 @@ export function ComingSoonHome() {
           ) : (
             <Link
               to="/my-list"
-              className="min-h-[48px] px-6 rounded-lg bg-[#141414] hover:bg-[#262626] border border-[#333333] text-[#F5F5F7] font-semibold text-sm inline-flex items-center gap-2 transition-colors"
+              className="min-h-[48px] px-6 rounded-[4px] bg-[#141416] hover:bg-[#202026] border border-white/15 text-[#F5F5F7] font-semibold text-sm inline-flex items-center gap-2 transition-colors"
             >
               <Bookmark className="w-4 h-4" aria-hidden="true" />
               <span>Open My List</span>
@@ -67,7 +67,7 @@ export function ComingSoonHome() {
       </div>
 
       {/* Editorial Principles & Taxonomy Preview */}
-      <div className="mt-14 pt-10 border-t border-[#222222] grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+      <div className="mt-14 pt-10 border-t border-white/[0.08] grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
         <div className="lg:col-span-5 space-y-5">
           <div className="flex items-start gap-3">
             <ShieldCheck className="w-5 h-5 text-[#E50914] shrink-0 mt-0.5" aria-hidden="true" />
@@ -103,7 +103,7 @@ export function ComingSoonHome() {
               <Link
                 key={cat}
                 to={`/explore?category=${encodeURIComponent(cat)}`}
-                className="min-h-[64px] p-3.5 rounded-lg bg-[#141414] hover:bg-[#1E1E1E] border border-[#262626] flex items-end transition-colors"
+                className="min-h-[68px] p-3.5 rounded-md bg-[#101012] hover:bg-[#18181D] border border-white/[0.08] hover:border-white/20 flex items-end transition-colors"
               >
                 <span className="text-sm font-semibold text-[#F5F5F7] leading-snug">
                   {cat}

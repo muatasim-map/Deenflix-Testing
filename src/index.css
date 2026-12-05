@@ -66,6 +66,20 @@
   }
 }
 
+@keyframes heroSlideProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hero-slide-progress {
+  transform-origin: left center;
+  animation: heroSlideProgress 8500ms linear forwards;
+}
+
 /* Respect prefers-reduced-motion strictly */
 @media (prefers-reduced-motion: reduce) {
   *,

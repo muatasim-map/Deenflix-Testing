@@ -103,35 +103,49 @@ export function Hero({ titles, customHeadline, customSynopsis }: HeroProps) {
       onBlurCapture={() => setPaused(false)}
       className="group/hero relative -mt-14 md:-mt-16 pt-14 md:pt-16 w-full min-h-[520px] h-[72vh] sm:h-[78vh] max-h-[780px] overflow-hidden bg-[#080808]"
     >
-      {/* Full-bleed static cinema artwork (zero autoplay video) */}
+      {/* Full-bleed static cinema artwork with smooth opacity crossfade (zero autoplay video) */}
       <div className="absolute inset-0">
-        <ArtworkImage
-          key={title.contentId}
-          slot="backdrop"
-          title={title.displayTitle}
-          subtitle={title.browseCategory}
-          config={title.artwork.backdrop}
-          fallbackVideoId={fallbackVideoId}
-          secondaryFallbackVideoId={secondaryFallbackVideoId}
-          priority
-          aspectClass="w-full h-full"
-          className="w-full h-full"
-          alt={`${title.displayTitle} backdrop`}
-        />
+        {titles.map((slide, idx) => {
+          const isActive = idx === safeIndex;
+          const slideFallback = getArtworkFallbackVideoId(slide);
+          const slideSecondary = getSecondaryArtworkVideoId(slide);
+          const isAdjacent =
+            idx === (safeIndex + 1) % titles.length ||
+            idx === (safeIndex - 1 + titles.length) % titles.length;
+
+          return (
+            <div
+              key={slide.contentId}
+              aria-hidden={!isActive}
+              className={`absolute inset-0 transition-opacity duration-700 ease-out ${
+                isActive ? 'opacity-100 z-[1]' : 'opacity-0 z-0 pointer-events-none'
+              }`}
+            >
+              <ArtworkImage
+                slot="backdrop"
+                title={slide.displayTitle}
+                subtitle={slide.browseCategory}
+                config={slide.artwork.backdrop}
+                fallbackVideoId={slideFallback}
+                secondaryFallbackVideoId={slideSecondary}
+                priority={isActive || isAdjacent}
+                aspectClass="w-full h-full"
+                className="w-full h-full"
+                alt={isActive ? `${slide.displayTitle} backdrop` : ''}
+              />
+            </div>
+          );
+        })}
 
         {/* Netflix-style layered cinema vignettes: clear artwork center-right, rich bottom dissolve & left scrim */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#080808]/75 via-transparent to-[#080808]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/55 via-30% to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#080808] via-[#080808]/70 via-40% to-transparent"
-        />
+          className="relative z-[2] w-full h-full pointer-events-none"
+        >
+          <div className="absolute inset-0 bg-gradient-to-b from-[#080808]/75 via-transparent to-[#080808]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/55 via-30% to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#080808] via-[#080808]/70 via-40% to-transparent" />
+        </div>
       </div>
 
       {/* Subtle Netflix billboard carousel edge arrows when multiple featured slides exist */}
@@ -233,25 +247,34 @@ export function Hero({ titles, customHeadline, customSynopsis }: HeroProps) {
         </div>
       </div>
 
-      {/* Right-aligned Netflix edge language tag + slide indicators */}
+      {/* Right-aligned Netflix edge language tag + animated slide progress indicators */}
       <div className="absolute right-0 bottom-20 sm:bottom-24 lg:bottom-28 z-20 flex flex-col items-end gap-3">
         {titles.length > 1 && (
           <div className="flex items-center gap-1.5 pr-4 sm:pr-6 lg:pr-12" role="tablist" aria-label="Featured slides">
-            {titles.map((slide, idx) => (
-              <button
-                key={slide.contentId}
-                type="button"
-                role="tab"
-                aria-selected={idx === safeIndex}
-                aria-label={`Show ${slide.displayTitle}`}
-                onClick={() => setActiveIndex(idx)}
-                className={`h-[2px] rounded-full transition-all ${
-                  idx === safeIndex
-                    ? 'w-7 bg-white'
-                    : 'w-3.5 bg-white/35 hover:bg-white/65'
-                }`}
-              />
-            ))}
+            {titles.map((slide, idx) => {
+              const active = idx === safeIndex;
+              return (
+                <button
+                  key={slide.contentId}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-label={`Show ${slide.displayTitle}`}
+                  onClick={() => setActiveIndex(idx)}
+                  className={`relative h-[2.5px] rounded-full overflow-hidden transition-all ${
+                    active ? 'w-8 bg-white/30' : 'w-3.5 bg-white/30 hover:bg-white/60'
+                  }`}
+                >
+                  {active && (
+                    <span
+                      key={safeIndex}
+                      style={{ animationPlayState: paused ? 'paused' : 'running' }}
+                      className="hero-slide-progress absolute inset-0 bg-white rounded-full"
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
 

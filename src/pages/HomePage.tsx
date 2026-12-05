@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { X } from 'lucide-react';
 import { ComingSoonHome } from '../components/ComingSoonHome';
 import { ContentRail } from '../components/ContentRail';
 import { Hero } from '../components/Hero';
+import { TopTenRail } from '../components/TopTenRail';
 import { useCatalogue } from '../context/CatalogueContext';
 import { isTitlePlayableInApp } from '../lib/catalogueAdapter';
 import { usePageMeta } from '../lib/seo';
@@ -192,6 +193,34 @@ export function HomePage() {
     titlesById,
   ]);
 
+  // Top 10 Ranked row computed dynamically from active visible titles (zero hardcoded draft IDs)
+  const topTenTitles = useMemo(() => {
+    const scoreTitle = (t: TitleRecord): number => {
+      let score = 0;
+      const hasCustomPosterOrThumb =
+        t.artwork.poster.mode === 'uploaded' ||
+        t.artwork.poster.mode === 'external' ||
+        t.artwork.thumbnail.mode === 'uploaded' ||
+        t.artwork.thumbnail.mode === 'external';
+      if (hasCustomPosterOrThumb) score += 100;
+      if (isTitlePlayableInApp(t, activeCatalogue.sources, requireStrictApproval)) score += 50;
+      if (getArtworkFallbackVideoId(t)) score += 25;
+      if (t.editorialStatus === 'Approved') score += 10;
+      if (t.isSeries) score += 5;
+      return score;
+    };
+
+    return activeCatalogue.titles
+      .filter((t) => !t.archived && t.editorialStatus !== 'On hold')
+      .sort((a, b) => scoreTitle(b) - scoreTitle(a))
+      .slice(0, 10);
+  }, [
+    activeCatalogue.titles,
+    activeCatalogue.sources,
+    requireStrictApproval,
+    getArtworkFallbackVideoId,
+  ]);
+
   if (isLoading) {
     return (
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 py-12 space-y-8">
@@ -317,15 +346,23 @@ export function HomePage() {
           />
         )}
 
-        {renderedCollections.map((col) => (
-          <ContentRail
-            key={col.collectionId}
-            id={`rail-${col.collectionId.toLowerCase()}`}
-            heading={col.label}
-            titles={col.titles}
-            layout={col.layout}
-            exploreHref={`/explore?collection=${encodeURIComponent(col.label)}`}
-          />
+        {renderedCollections.length === 0 && topTenTitles.length > 0 && (
+          <TopTenRail titles={topTenTitles} />
+        )}
+
+        {renderedCollections.map((col, index) => (
+          <Fragment key={col.collectionId}>
+            <ContentRail
+              id={`rail-${col.collectionId.toLowerCase()}`}
+              heading={col.label}
+              titles={col.titles}
+              layout={col.layout}
+              exploreHref={`/explore?collection=${encodeURIComponent(col.label)}`}
+            />
+            {index === 0 && topTenTitles.length > 0 && (
+              <TopTenRail titles={topTenTitles} />
+            )}
+          </Fragment>
         ))}
       </div>
     </div>

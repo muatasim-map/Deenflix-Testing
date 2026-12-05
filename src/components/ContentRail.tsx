@@ -98,12 +98,15 @@ export function ContentRail({
           ref={scrollerRef}
           className="rail-scroll flex gap-2.5 sm:gap-3 overflow-x-auto px-4 sm:px-6 lg:px-12 pt-4 pb-28 -mb-24 scroll-smooth snap-x snap-mandatory"
         >
-          {titles.map((title) => (
+          {titles.map((title, idx) => (
             <div key={title.contentId} className={`shrink-0 snap-start ${cardWidthClass}`}>
               <ContentCard
                 title={title}
                 layout={layout}
                 kicker={kickersByContentId?.[title.contentId]}
+                edgeOrigin={
+                  idx === 0 ? 'left' : idx === titles.length - 1 ? 'right' : 'center'
+                }
               />
             </div>
           ))}

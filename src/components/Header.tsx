@@ -213,7 +213,7 @@ export function Header() {
             {studioEnabled && (
               <Link
                 to="/studio"
-                className="min-h-[36px] px-3 rounded-[4px] border border-white/15 bg-[#141414]/85 hover:bg-[#262626] text-xs sm:text-[13px] font-medium text-[#F5F5F7] flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="min-h-[38px] px-2.5 rounded-[4px] text-[13px] font-medium text-[#A1A1AA] hover:text-white hover:bg-white/10 flex items-center gap-1.5 transition-colors whitespace-nowrap"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 text-[#E50914]" aria-hidden="true" />
                 <span>Studio</span>

@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react';
+import { ChevronDown, RotateCcw } from 'lucide-react';
 import type { DurationBucket, TaxonomyEntry } from '../types/catalogue';
 
 interface FilterBarProps {
@@ -50,61 +50,91 @@ export function FilterBar({
   return (
     <section
       aria-label="Catalogue filters"
-      className="bg-[#111113] border border-white/[0.08] rounded-lg p-4 sm:p-5 space-y-4"
+      className="bg-[#101012] border border-white/[0.08] rounded-md p-4 sm:p-5 space-y-4"
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <label className="block">
           <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#A1A1AA] mb-1.5">
             Category
           </span>
-          <select
-            value={selectedCategory}
-            onChange={(e) => onCategoryChange(e.target.value)}
-            className="w-full min-h-[42px] px-3 rounded-[4px] bg-[#080808] border border-white/15 text-sm text-[#F5F5F7] focus:border-white/50"
-          >
-            <option value="all">All categories</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.label}>
-                {cat.label}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              value={selectedCategory}
+              onChange={(e) => onCategoryChange(e.target.value)}
+              className={`w-full min-h-[42px] pl-3 pr-9 rounded-[4px] border text-sm text-[#F5F5F7] appearance-none cursor-pointer transition-colors focus:outline-none focus:border-white/50 ${
+                selectedCategory !== 'all'
+                  ? 'border-white/35 bg-[#16161A]'
+                  : 'border-white/12 bg-[#080808] hover:border-white/25'
+              }`}
+            >
+              <option value="all">All categories</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.label}>
+                  {cat.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="w-4 h-4 text-[#A1A1AA] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
+              aria-hidden="true"
+            />
+          </div>
         </label>
 
         <label className="block">
           <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#A1A1AA] mb-1.5">
             Genre
           </span>
-          <select
-            value={selectedGenre}
-            onChange={(e) => onGenreChange(e.target.value)}
-            className="w-full min-h-[42px] px-3 rounded-[4px] bg-[#080808] border border-white/15 text-sm text-[#F5F5F7] focus:border-white/50"
-          >
-            <option value="all">All genres</option>
-            {genres.map((g) => (
-              <option key={g.id} value={g.label}>
-                {g.label}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              value={selectedGenre}
+              onChange={(e) => onGenreChange(e.target.value)}
+              className={`w-full min-h-[42px] pl-3 pr-9 rounded-[4px] border text-sm text-[#F5F5F7] appearance-none cursor-pointer transition-colors focus:outline-none focus:border-white/50 ${
+                selectedGenre !== 'all'
+                  ? 'border-white/35 bg-[#16161A]'
+                  : 'border-white/12 bg-[#080808] hover:border-white/25'
+              }`}
+            >
+              <option value="all">All genres</option>
+              {genres.map((g) => (
+                <option key={g.id} value={g.label}>
+                  {g.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="w-4 h-4 text-[#A1A1AA] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
+              aria-hidden="true"
+            />
+          </div>
         </label>
 
         <label className="block">
           <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#A1A1AA] mb-1.5">
             Language
           </span>
-          <select
-            value={selectedLanguage}
-            onChange={(e) => onLanguageChange(e.target.value)}
-            className="w-full min-h-[42px] px-3 rounded-[4px] bg-[#080808] border border-white/15 text-sm text-[#F5F5F7] focus:border-white/50"
-          >
-            <option value="all">All languages</option>
-            {languages.map((lang) => (
-              <option key={lang} value={lang}>
-                {lang}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              value={selectedLanguage}
+              onChange={(e) => onLanguageChange(e.target.value)}
+              className={`w-full min-h-[42px] pl-3 pr-9 rounded-[4px] border text-sm text-[#F5F5F7] appearance-none cursor-pointer transition-colors focus:outline-none focus:border-white/50 ${
+                selectedLanguage !== 'all'
+                  ? 'border-white/35 bg-[#16161A]'
+                  : 'border-white/12 bg-[#080808] hover:border-white/25'
+              }`}
+            >
+              <option value="all">All languages</option>
+              {languages.map((lang) => (
+                <option key={lang} value={lang}>
+                  {lang}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="w-4 h-4 text-[#A1A1AA] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
+              aria-hidden="true"
+            />
+          </div>
         </label>
 
         <div className="flex flex-col justify-end">

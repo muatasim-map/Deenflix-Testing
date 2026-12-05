@@ -4,7 +4,9 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { PWAPrompts } from './components/PWAPrompts';
+import { TitlePreviewModal } from './components/TitlePreviewModal';
 import { CatalogueProvider } from './context/CatalogueContext';
+import { TitlePreviewProvider } from './context/TitlePreviewContext';
 import { ExplorePage } from './pages/ExplorePage';
 import { HomePage } from './pages/HomePage';
 import { MyListPage } from './pages/MyListPage';
@@ -28,6 +30,7 @@ function PublicLayout() {
       </main>
       <Footer />
       <MobileBottomNav />
+      <TitlePreviewModal />
     </div>
   );
 }
@@ -57,7 +60,7 @@ class ErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={() => window.location.assign('/')}
-              className="min-h-[44px] px-5 rounded-lg bg-[#F5F5F7] text-[#080808] text-sm font-semibold"
+              className="min-h-[44px] px-5 rounded-[4px] bg-[#F5F5F7] text-[#080808] text-sm font-semibold"
             >
               Reload Deenflix
             </button>
@@ -73,36 +76,38 @@ export default function App() {
   return (
     <ErrorBoundary>
       <CatalogueProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route element={<PublicLayout />}>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/explore" element={<ExplorePage />} />
-              <Route path="/search" element={<SearchPage />} />
-              <Route path="/title/:slug" element={<TitleDetailsPage />} />
-              <Route path="/watch/:slug" element={<WatchPage />} />
-              <Route path="/my-list" element={<MyListPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
+        <TitlePreviewProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route element={<PublicLayout />}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/explore" element={<ExplorePage />} />
+                <Route path="/search" element={<SearchPage />} />
+                <Route path="/title/:slug" element={<TitleDetailsPage />} />
+                <Route path="/watch/:slug" element={<WatchPage />} />
+                <Route path="/my-list" element={<MyListPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
 
-            {StudioPage && (
-              <Route
-                path="/studio/*"
-                element={
-                  <Suspense
-                    fallback={
-                      <div className="min-h-screen bg-[#080808] text-[#A1A1AA] flex items-center justify-center text-sm">
-                        Loading Deenflix Studio...
-                      </div>
-                    }
-                  >
-                    <StudioPage />
-                  </Suspense>
-                }
-              />
-            )}
-          </Routes>
-        </BrowserRouter>
+              {StudioPage && (
+                <Route
+                  path="/studio/*"
+                  element={
+                    <Suspense
+                      fallback={
+                        <div className="min-h-screen bg-[#080808] text-[#A1A1AA] flex items-center justify-center text-sm">
+                          Loading Deenflix Studio...
+                        </div>
+                      }
+                    >
+                      <StudioPage />
+                    </Suspense>
+                  }
+                />
+              )}
+            </Routes>
+          </BrowserRouter>
+        </TitlePreviewProvider>
       </CatalogueProvider>
     </ErrorBoundary>
   );
