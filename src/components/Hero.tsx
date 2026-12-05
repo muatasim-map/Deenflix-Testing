@@ -1,10 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronLeft, ChevronRight, Info, Play, Plus } from 'lucide-react';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Info,
+  Play,
+  Plus,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { useCatalogue } from '../context/CatalogueContext';
-import { isTitlePlayableInApp } from '../lib/catalogueAdapter';
+import { useTitlePreview } from '../context/TitlePreviewContext';
+import {
+  getPlayableEpisodesForTitle,
+  getPlayableSourcesForTitle,
+  isTitlePlayableInApp,
+} from '../lib/catalogueAdapter';
 import { getTitleDurationLabel } from '../lib/search';
 import type { TitleRecord } from '../types/catalogue';
+import { AmbientVideoPreview } from './AmbientVideoPreview';
 import { ArtworkImage } from './ArtworkImage';
 
 interface HeroProps {
@@ -13,25 +28,104 @@ interface HeroProps {
   customSynopsis?: string;
 }
 
+const HERO_HOVER_DELAY_MS = 550;
+
 export function Hero({ titles, customHeadline, customSynopsis }: HeroProps) {
   const {
     activeCatalogue,
     requireStrictApproval,
     getArtworkFallbackVideoId,
     getSecondaryArtworkVideoId,
+    sessionUnavailableVideos,
+    markVideoUnavailableForSession,
     isInWatchlist,
     toggleWatchlist,
   } = useCatalogue();
+  const {
+    previewTitleId,
+    openPreview,
+    activeAmbientKey,
+    claimAmbientPreview,
+    releaseAmbientPreview,
+  } = useTitlePreview();
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focusedWithin, setFocusedWithin] = useState(false);
+  const [heroPreviewIntent, setHeroPreviewIntent] = useState(false);
+  const [explicitPreview, setExplicitPreview] = useState(false);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [muted, setMuted] = useState(true);
+  const [previewFailed, setPreviewFailed] = useState(false);
+
+  const hoverTimerRef = useRef<number | null>(null);
+  const hoveredRef = useRef(false);
+  hoveredRef.current = hovered;
 
   const safeIndex = titles.length > 0 ? activeIndex % titles.length : 0;
   const title = titles[safeIndex];
 
+  const clearHoverTimer = useCallback(() => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+  }, []);
+
+  const fallbackVideoId = title ? getArtworkFallbackVideoId(title) : null;
+  const playableSources = title
+    ? getPlayableSourcesForTitle(title, activeCatalogue.sources, requireStrictApproval)
+    : [];
+  const playableEpisodes = title
+    ? getPlayableEpisodesForTitle(title, requireStrictApproval)
+    : [];
+  const candidateVideoId =
+    playableSources[0]?.videoId ||
+    playableEpisodes[0]?.videoId ||
+    (!requireStrictApproval ? fallbackVideoId : null) ||
+    null;
+  const previewVideoId =
+    candidateVideoId && !sessionUnavailableVideos.has(candidateVideoId)
+      ? candidateVideoId
+      : null;
+
+  const scheduleHeroPreview = useCallback(() => {
+    clearHoverTimer();
+    if (!previewVideoId || previewFailed || previewTitleId !== null) return;
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return;
+
+    hoverTimerRef.current = window.setTimeout(() => {
+      claimAmbientPreview('hero');
+      setHeroPreviewIntent(true);
+    }, HERO_HOVER_DELAY_MS);
+  }, [clearHoverTimer, claimAmbientPreview, previewFailed, previewTitleId, previewVideoId]);
+
   useEffect(() => {
     setActiveIndex(0);
   }, [titles]);
+
+  // Reset per-slide preview state cleanly on slide change; reschedule if pointer remains hovered
+  useEffect(() => {
+    clearHoverTimer();
+    setHeroPreviewIntent(false);
+    setExplicitPreview(false);
+    setIsVideoPlaying(false);
+    setPreviewFailed(false);
+    if (hoveredRef.current) {
+      scheduleHeroPreview();
+    }
+  }, [safeIndex, title?.contentId, clearHoverTimer, scheduleHeroPreview]);
+
+  useEffect(() => {
+    return () => {
+      clearHoverTimer();
+      releaseAmbientPreview('hero');
+    };
+  }, [clearHoverTimer, releaseAmbientPreview]);
+
+  const paused = hovered || focusedWithin || isVideoPlaying || previewTitleId !== null;
 
   useEffect(() => {
     if (titles.length <= 1 || paused) return;
@@ -49,8 +143,6 @@ export function Hero({ titles, customHeadline, customSynopsis }: HeroProps) {
 
   if (!title) return null;
 
-  const fallbackVideoId = getArtworkFallbackVideoId(title);
-  const secondaryFallbackVideoId = getSecondaryArtworkVideoId(title);
   const canPlay = isTitlePlayableInApp(
     title,
     activeCatalogue.sources,
@@ -62,7 +154,6 @@ export function Hero({ titles, customHeadline, customSynopsis }: HeroProps) {
   const headline = (isPrimarySlide ? customHeadline?.trim() : '') || title.displayTitle;
   const synopsis = (isPrimarySlide ? customSynopsis?.trim() : '') || title.synopsis;
 
-  // Factual category kicker styled cleanly like Netflix's "N SERIES / FILM" lockup
   const formatTag =
     title.browseCategory === 'Movies & Short Films'
       ? 'FILM'
@@ -87,6 +178,42 @@ export function Hero({ titles, customHeadline, customSynopsis }: HeroProps) {
       ? title.languageRecorded
       : title.browseCategory;
 
+  const isHeroVideoActive = Boolean(
+    previewVideoId &&
+      heroPreviewIntent &&
+      activeAmbientKey === 'hero' &&
+      previewTitleId === null &&
+      !previewFailed
+  );
+
+  const handleMouseEnter = () => {
+    setHovered(true);
+    scheduleHeroPreview();
+  };
+
+  const handleMouseLeave = () => {
+    clearHoverTimer();
+    setHovered(false);
+    setHeroPreviewIntent(false);
+    setExplicitPreview(false);
+    setIsVideoPlaying(false);
+    setMuted(true);
+    releaseAmbientPreview('hero');
+  };
+
+  const handleToggleHeroMute = () => {
+    if (!previewVideoId) return;
+    if (!isHeroVideoActive) {
+      clearHoverTimer();
+      setExplicitPreview(true);
+      claimAmbientPreview('hero');
+      setHeroPreviewIntent(true);
+      setMuted(false);
+      return;
+    }
+    setMuted((prev) => !prev);
+  };
+
   const goPrev = () => {
     setActiveIndex((prev) => (prev - 1 + titles.length) % titles.length);
   };
@@ -97,13 +224,17 @@ export function Hero({ titles, customHeadline, customSynopsis }: HeroProps) {
   return (
     <section
       aria-label={`Featured title: ${headline}`}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onFocusCapture={() => setFocusedWithin(true)}
+      onBlurCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setFocusedWithin(false);
+        }
+      }}
       className="group/hero relative -mt-14 md:-mt-16 pt-14 md:pt-16 w-full min-h-[520px] h-[72vh] sm:h-[78vh] max-h-[780px] overflow-hidden bg-[#080808]"
     >
-      {/* Full-bleed static cinema artwork with smooth opacity crossfade (zero autoplay video) */}
+      {/* Full-bleed cinema artwork with Ken Burns motion + hover background video crossfade */}
       <div className="absolute inset-0">
         {titles.map((slide, idx) => {
           const isActive = idx === safeIndex;
@@ -121,21 +252,47 @@ export function Hero({ titles, customHeadline, customSynopsis }: HeroProps) {
                 isActive ? 'opacity-100 z-[1]' : 'opacity-0 z-0 pointer-events-none'
               }`}
             >
-              <ArtworkImage
-                slot="backdrop"
-                title={slide.displayTitle}
-                subtitle={slide.browseCategory}
-                config={slide.artwork.backdrop}
-                fallbackVideoId={slideFallback}
-                secondaryFallbackVideoId={slideSecondary}
-                priority={isActive || isAdjacent}
-                aspectClass="w-full h-full"
-                className="w-full h-full"
-                alt={isActive ? `${slide.displayTitle} backdrop` : ''}
-              />
+              <div
+                key={isActive ? `kb-${slide.contentId}-${safeIndex}` : slide.contentId}
+                style={
+                  isActive
+                    ? { animationPlayState: isVideoPlaying ? 'paused' : 'running' }
+                    : undefined
+                }
+                className={isActive ? 'w-full h-full hero-ken-burns' : 'w-full h-full'}
+              >
+                <ArtworkImage
+                  slot="backdrop"
+                  title={slide.displayTitle}
+                  subtitle={slide.browseCategory}
+                  config={slide.artwork.backdrop}
+                  fallbackVideoId={slideFallback}
+                  secondaryFallbackVideoId={slideSecondary}
+                  priority={isActive || isAdjacent}
+                  aspectClass="w-full h-full"
+                  className="w-full h-full"
+                  alt={isActive ? `${slide.displayTitle} backdrop` : ''}
+                />
+              </div>
             </div>
           );
         })}
+
+        {previewVideoId && isHeroVideoActive && (
+          <AmbientVideoPreview
+            key={title.contentId}
+            videoId={previewVideoId}
+            active={isHeroVideoActive}
+            muted={muted}
+            allowReducedMotion={explicitPreview}
+            onPlayingChange={setIsVideoPlaying}
+            onUnavailable={(id) => {
+              setPreviewFailed(true);
+              markVideoUnavailableForSession(id);
+            }}
+            className="z-[1]"
+          />
+        )}
 
         {/* Netflix-style layered cinema vignettes: clear artwork center-right, rich bottom dissolve & left scrim */}
         <div
@@ -217,8 +374,9 @@ export function Hero({ titles, customHeadline, customSynopsis }: HeroProps) {
               </Link>
             )}
 
-            <Link
-              to={`/title/${encodeURIComponent(title.slug)}`}
+            <button
+              type="button"
+              onClick={() => openPreview(title.contentId)}
               className={`h-11 sm:h-12 px-5 sm:px-7 rounded-[4px] font-semibold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
                 canPlay
                   ? 'bg-[#6D6D6E]/70 hover:bg-[#6D6D6E]/50 text-white backdrop-blur-sm'
@@ -227,7 +385,7 @@ export function Hero({ titles, customHeadline, customSynopsis }: HeroProps) {
             >
               <Info className="w-5 h-5" aria-hidden="true" />
               <span>More Info</span>
-            </Link>
+            </button>
 
             <button
               type="button"
@@ -247,7 +405,7 @@ export function Hero({ titles, customHeadline, customSynopsis }: HeroProps) {
         </div>
       </div>
 
-      {/* Right-aligned Netflix edge language tag + animated slide progress indicators */}
+      {/* Right-aligned Netflix edge language tag, mute toggle & animated slide progress indicators */}
       <div className="absolute right-0 bottom-20 sm:bottom-24 lg:bottom-28 z-20 flex flex-col items-end gap-3">
         {titles.length > 1 && (
           <div className="flex items-center gap-1.5 pr-4 sm:pr-6 lg:pr-12" role="tablist" aria-label="Featured slides">
@@ -278,8 +436,39 @@ export function Hero({ titles, customHeadline, customSynopsis }: HeroProps) {
           </div>
         )}
 
-        <div className="bg-black/60 backdrop-blur-md border border-r-0 border-white/15 rounded-l-[4px] pl-3.5 pr-5 sm:pr-8 py-1.5 text-xs sm:text-sm font-medium text-[#E5E5E7] select-none">
-          {edgeLanguageTag}
+        <div className="flex items-center gap-3">
+          {previewVideoId && (
+            <button
+              type="button"
+              onClick={handleToggleHeroMute}
+              aria-pressed={isHeroVideoActive && !muted}
+              aria-label={
+                isHeroVideoActive
+                  ? muted
+                    ? 'Unmute background preview'
+                    : 'Mute background preview'
+                  : 'Play background preview with sound'
+              }
+              title={
+                isHeroVideoActive
+                  ? muted
+                    ? 'Unmute preview'
+                    : 'Mute preview'
+                  : 'Play preview'
+              }
+              className="w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 text-white border border-white/45 hover:border-white inline-flex items-center justify-center transition-colors backdrop-blur-sm shrink-0"
+            >
+              {isHeroVideoActive && !muted ? (
+                <Volume2 className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <VolumeX className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
+          )}
+
+          <div className="bg-black/60 backdrop-blur-md border border-r-0 border-white/15 rounded-l-[4px] pl-3.5 pr-5 sm:pr-8 py-1.5 text-xs sm:text-sm font-medium text-[#E5E5E7] select-none">
+            {edgeLanguageTag}
+          </div>
         </div>
       </div>
     </section>

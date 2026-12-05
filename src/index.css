@@ -80,6 +80,29 @@
   animation: heroSlideProgress 8500ms linear forwards;
 }
 
+@keyframes heroKenBurns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.07);
+  }
+}
+
+.hero-ken-burns {
+  animation: heroKenBurns 9000ms ease-out forwards;
+  will-change: transform;
+}
+
+.ambient-video-stage {
+  container-type: size;
+}
+
+.ambient-video-frame {
+  width: max(100cqw, calc(100cqh * 16 / 9));
+  height: max(100cqh, calc(100cqw * 9 / 16));
+}
+
 /* Respect prefers-reduced-motion strictly */
 @media (prefers-reduced-motion: reduce) {
   *,
